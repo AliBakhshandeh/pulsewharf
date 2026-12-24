@@ -55,6 +55,10 @@ import { Pulsewharf } from 'pulsewharf/react'
 
 There is a [guide for each framework](https://alibakhshandeh.github.io/pulsewharf/start/quick-start/).
 
+## Browser extension
+
+The same widget on any site, from a button in the toolbar, without adding it to a project. In Chrome it also tests the page as mobile or desktop, with a slower network and CPU. It is not in the stores yet: [install it from the source](https://alibakhshandeh.github.io/pulsewharf/reference/extension/).
+
 ## Command line
 
 ```sh

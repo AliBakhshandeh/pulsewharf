@@ -80,3 +80,7 @@ The [Release workflow](.github/workflows/release.yml) checks that the tag is on 
 
 3. A maintainer opens the package on npmjs.com, checks the staged version and approves it with their 2FA. Only then can people install it. A staged version that is wrong is rejected, and nothing is published.
 4. The workflow also drafts a GitHub release with that version's changelog. Once the version is live on npm, open **Releases**, check the draft and publish it: people who watch the releases, and Dependabot pull requests, get these notes. If the version was rejected, delete the draft.
+
+### The browser extension
+
+It has its own version, in `extension/manifest.json`, and is not part of the npm package. Raise that version, run `npm run pack:extension`, and upload `pulsewharf-chrome.zip` to the Chrome Web Store. The texts and images for the store are in [store/](store/chrome.md).

@@ -1,6 +1,6 @@
 ---
 title: Introduction
-description: What pulsewharf measures, and when to use the widget or the command line.
+description: What pulsewharf measures, and when to use the widget, the browser extension or the command line.
 sidebar:
   order: 1
 ---
@@ -16,6 +16,8 @@ pulsewharf finds out why a page is slow, which SEO and accessibility basics it m
 
 Both make the same report, so an issue reads the same in both.
 
+The [browser extension](/pulsewharf/reference/extension/) is the same widget on any page, also one that is not yours. Nothing is added to a project.
+
 ## What to trust
 
 - **measured** was seen on this page load. **likely** is a cause to check.
@@ -29,4 +31,4 @@ Chromium browsers give the most detail. Firefox and Safari do not offer every me
 
 ## Your data stays with you
 
-The widget sends nothing anywhere. It requests your page once more, to compare the server's HTML with the page after JavaScript. Values in addresses, such as `?token=…`, are removed from reports. Settings and saved runs are kept in `localStorage` of your site.
+The widget sends nothing anywhere. It requests your page once more, to compare the server's HTML with the page after JavaScript. A test as mobile or desktop loads the page again, on your own machine. Values in addresses, such as `?token=…`, are removed from reports. Settings and saved runs are kept in `localStorage` of your site. The extension has its own [privacy policy](/pulsewharf/reference/privacy/).
