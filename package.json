@@ -1,6 +1,6 @@
 {
   "name": "pulsewharf",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Finds why a web page is slow and how to fix it: web vitals, SEO, accessibility, network and errors in one dev widget and CLI, for any framework or none.",
   "keywords": [
     "web-vitals",
@@ -69,7 +69,7 @@
   },
   "dependencies": {
     "@jridgewell/trace-mapping": "^0.3.31",
-    "playwright-core": "^1.66.1"
+    "playwright-core": "^1.50.0"
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "0.18.6",
