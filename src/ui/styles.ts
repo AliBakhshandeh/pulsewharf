@@ -91,6 +91,7 @@ article { border-top: 1px solid var(--line); padding: 8px 0; }
 .frame { position: fixed; left: 0; top: 0; z-index: 2147483644; pointer-events: none; outline: 3px dashed var(--tone); outline-offset: 1px; border-radius: 4px; }
 .note-card { position: fixed; left: 0; top: 0; z-index: 2147483645; pointer-events: none; max-width: 280px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; box-shadow: 0 4px 16px #0003; }
 .note-card p { margin: 2px 0 0; }
+.lab { margin-top: 8px; border-top: 1px solid var(--line); } .lab fieldset { margin: 10px 0; } .lab a { color: var(--ink-info); } .lab pre { margin: 6px 0; } .lab-head { display: flex; align-items: center; gap: 8px; margin-top: 12px; } .lab-head h3 { margin: 0; font-size: 14px; } .lab-head button { padding: 7px 14px; } fieldset:disabled, .lab [type="search"]:disabled { opacity: .6; }
 fieldset { border: 0; padding: 0; margin: 16px 0; } legend { font-weight: 600; padding: 0; margin-bottom: 4px; }
 .hint { display: block; }
 @media (max-width: 520px) {

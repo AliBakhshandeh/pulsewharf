@@ -356,19 +356,23 @@ const PICTURES: Record<string, number[][]> = {
   home: [[8, 12, 84, 26], [8, 48, 84, 10], [8, 65, 84, 10], [8, 82, 84, 10]], rail: [[6, 10, 14, 80], [28, 10, 66, 80]], tabs: [[8, 12, 22, 9], [36, 12, 22, 9], [64, 12, 22, 9], [8, 32, 84, 58]],
 }
 
+/** One choice out of a few, as a row of segments or as pictures. */
+export const choices = <T extends string | number>(name: string, title: string, options: Record<T, string>, chosen: T, onPick: (value: T) => void, disabled = false, look: 'segments' | 'pictures' = 'segments') =>
+  h('fieldset', disabled ? { disabled: '' } : {}, h('legend', {}, title), h('div', { class: look }, ...(Object.entries(options) as [T, string][]).map(([value, label]) => {
+    const input = h('input', { type: 'radio', name, value: String(value), 'data-key': `${name}-${value}` }) as HTMLInputElement
+    input.checked = chosen === value
+    input.onchange = () => onPick(value)
+    const picture = h('span', { class: 'picture', 'aria-hidden': 'true' }, ...(PICTURES[value as string] ?? []).map(([left, top, width, height]) => {
+      const block = h('i')
+      Object.assign(block.style, { left: `${left}%`, top: `${top}%`, width: `${width}%`, height: `${height}%` })
+      return block
+    }))
+    return h('label', {}, input, look === 'pictures' && picture, h('span', { class: 'choice' }, label))
+  })))
+
 export function settingsView(settings: Settings, withLayout: boolean, onChange: (s: Settings) => void) {
   const group = <K extends keyof Settings>(name: K, title: string, options: Record<Settings[K], string>, look: 'segments' | 'pictures') =>
-    h('fieldset', {}, h('legend', {}, title), h('div', { class: look }, ...(Object.entries(options) as [Settings[K], string][]).map(([value, label]) => {
-      const input = h('input', { type: 'radio', name, value, 'data-key': `${name}-${value}` }) as HTMLInputElement
-      input.checked = settings[name] === value
-      input.onchange = () => onChange({ ...settings, [name]: value })
-      const picture = h('span', { class: 'picture', 'aria-hidden': 'true' }, ...(PICTURES[value] ?? []).map(([left, top, width, height]) => {
-        const block = h('i')
-        Object.assign(block.style, { left: `${left}%`, top: `${top}%`, width: `${width}%`, height: `${height}%` })
-        return block
-      }))
-      return h('label', {}, input, look === 'pictures' && picture, h('span', { class: 'choice' }, label))
-    })))
+    choices(name, title, options, settings[name], (value) => onChange({ ...settings, [name]: value }), false, look)
   return h('div', {},
     group('theme', 'Theme', THEMES, 'segments'),
     withLayout && group('layout', 'Place on the page', LAYOUTS, 'pictures'),

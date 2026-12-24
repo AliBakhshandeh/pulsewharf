@@ -34,7 +34,33 @@ export default function RootLayout({ children }: { children: ReactNode }) {
 
 ## Production
 
-The widget is not rendered in production. The dev server compiles pages on request, so its numbers are not comparable: measure a production build with the [command line](/pulsewharf/reference/cli/).
+The widget is not rendered in production. The dev server compiles pages on request, so its numbers are not comparable: test a production build on your own machine.
+
+```sh
+npx next build
+npx next start
+```
+
+Then, in another terminal, use the [command line](/pulsewharf/reference/cli/). It needs no widget:
+
+```sh
+npx pulsewharf http://localhost:3000
+npx pulsewharf http://localhost:3000 --desktop
+```
+
+To have the widget in that build too, add a switch of your own:
+
+```tsx
+{(process.env.NODE_ENV === 'development' || process.env.NEXT_PUBLIC_PULSEWHARF) && <Pulsewharf />}
+```
+
+```sh
+NEXT_PUBLIC_PULSEWHARF=1 npx next build
+```
+
+The **Run test** button in **Vitals** also needs [`npx pulsewharf serve`](/pulsewharf/reference/cli/#test-from-the-widget).
+
+Next.js writes the value into the build, so set it for `next build`, and never where you build for your users. The **React** page stays empty in such a build.
 
 ## See why components render again
 

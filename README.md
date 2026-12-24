@@ -31,7 +31,7 @@ Web vitals, SEO, accessibility, network and errors, in one dev widget and one co
 A plain page needs one tag:
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/pulsewharf@1.0.0/dist/pulsewharf.min.js" data-auto></script>
+<script src="https://cdn.jsdelivr.net/npm/pulsewharf@1.1.0/dist/pulsewharf.min.js" data-auto></script>
 ```
 
 With a bundler:

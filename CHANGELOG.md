@@ -4,6 +4,18 @@ All notable changes to this project. The format follows [Keep a Changelog](https
 
 ## Unreleased
 
+## 1.1.0 - 2026-12-24
+
+### Added
+
+- **Vitals** can test the page as mobile or desktop, with a chosen network and CPU slowdown, and shows both next to this load. It needs `npx pulsewharf serve` running on the same machine, because a page cannot slow its own browser down.
+- `runs`: how many page loads such a test takes, 1 to 20, default 3. Set it with `<Pulsewharf runs={5} />`, `mount({ runs: 5 })` or `data-runs="5"` on the script tag.
+- `--network` and `--cpu` for the command line. Without them it tests as before.
+
+### Fixed
+
+- The widget no longer runs in a page that the command line is measuring, so its own work stays out of the numbers.
+
 ## 1.0.0 - 2026-12-24
 
 The API is now stable: breaking changes only come with a new major version. Nothing to change when you come from 0.1.0.

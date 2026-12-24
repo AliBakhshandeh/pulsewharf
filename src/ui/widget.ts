@@ -16,6 +16,8 @@ import { button, donut, h, muted, type Child } from './dom.ts'
 import { icon, type IconName } from './icons.ts'
 import { Overlay } from './overlay.ts'
 import { DEFAULTS, loadSettings, saveSettings, type Settings } from './settings.ts'
+import { NoService, RUNS, runLab } from '../core/lab.ts'
+import { labStart, labView, type LabState } from './lab-view.ts'
 import { contentView, type SeoState } from './content-view.ts'
 import { css } from './styles.ts'
 import { a11yView, budgetView, chip, codeView, deltaView, errorsView, fixesView, homeView, memoryView, networkView, timelineView, issueRow, issuesView, issueView, metricView, performanceView, reactView, seoView, settingsView, vitalsView, type MetricState, type Section, type TimelineState } from './views.ts'
@@ -58,13 +60,25 @@ export class Pulsewharf extends Base {
   #fixes: Fix[] = []
   #timeline: TimelineState = { full: [] }
   #baseline = 0
+  #lab = labStart()
+  #runs = RUNS
+  #labPath = ''
+  #labStop?: AbortController
   #pending = false
   #later?: ReturnType<typeof setTimeout>
   #root = this.attachShadow({ mode: 'open' })
   #view = h('div')
 
+  /** page loads of one mobile or desktop test */
+  set runs(count: number) {
+    this.#runs = count
+    this.#render()
+  }
+
   connectedCallback() {
     if (this.#root.childNodes.length) return
+    // The command line is measuring this page; our own work would end up in its numbers.
+    if (!this.saved && '__pulsewharf' in window) return
     this.#root.append(h('style', {}, css), this.#view)
     this.#apply(loadSettings())
     if (this.saved) {
@@ -151,8 +165,8 @@ export class Pulsewharf extends Base {
     this.#pending = true
     setTimeout(() => {
       this.#pending = false
-      // Redrawing would interrupt someone typing in the filter.
-      if ((this.#root.activeElement as HTMLElement | null)?.dataset.key !== 'filter') this.#render()
+      // Redrawing would interrupt someone typing.
+      if (!this.#root.activeElement?.matches('input[type="search"]')) this.#render()
     }, 50)
   }
 
@@ -371,7 +385,7 @@ export class Pulsewharf extends Base {
       case 'Home': return homeView(this.#states(r), issues, sections, { metric: openMetric, issue: (i) => this.#select(i), page: (name) => this.#go('Home', name as Page) })
       case 'Issues': return issuesView(issues, (i) => this.#select(i))
       case 'Issue': return this.#issuePage(r, issues)
-      case 'Vitals': return vitalsView(this.#states(r), openMetric)
+      case 'Vitals': return h('div', {}, vitalsView(this.#states(r), openMetric), !this.saved && this.#labSection(r))
       case 'Metric': return this.#metricPage(r, issues)
       case 'Performance': return performanceView(r.page, this.#filter, (text) => (this.#filter = text))
       case 'Fixes': {
@@ -419,6 +433,42 @@ export class Pulsewharf extends Base {
       value: r.spread?.[name]?.median ?? r.metrics.find((m) => m.name === name)?.value,
       status: this.saved ? 'No data' : supported(name) ? 'Waiting' : 'No support',
     }))
+
+  #labSection(r: Report) {
+    // Results belong to the page they were measured on.
+    if (this.#labPath !== location.pathname && !this.#labStop) {
+      this.#labPath = location.pathname
+      this.#lab = { ...this.#lab, results: {}, error: undefined, offline: false }
+    }
+    return labView(this.#lab, this.#runs, (name) => r.metrics.find((m) => m.name === name)?.value, {
+      change: (next) => this.#setLab(next),
+      run: () => void this.#runLab(),
+      stop: () => this.#labStop?.abort(),
+      copy: (text) => void this.#copy(text),
+    })
+  }
+
+  #setLab(next: Partial<LabState>) {
+    this.#lab = { ...this.#lab, ...next }
+    this.#render()
+  }
+
+  async #runLab() {
+    const { device, network, cpu, click } = this.#lab
+    const stop = new AbortController()
+    this.#labStop = stop
+    this.#setLab({ progress: 'Starting', error: undefined, offline: false })
+    let end: Partial<LabState> = {}
+    try {
+      const result = await runLab({ url: location.href, device, network, cpu, runs: this.#runs, click }, (progress) => this.#setLab({ progress }), stop.signal)
+      end = { results: { ...this.#lab.results, [device]: result } }
+    } catch (e) {
+      if (e instanceof NoService) end = { offline: true }
+      else if (!stop.signal.aborted) end = { error: (e as Error).message }
+    }
+    this.#labStop = undefined
+    this.#setLab({ ...end, progress: undefined })
+  }
 
   #issuePage(r: Report, issues: Issue[]) {
     const at = issues.findIndex((i) => i.id === this.#issue)

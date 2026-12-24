@@ -115,6 +115,43 @@ test('chromium: the slow page names its causes, and Timeline leads to the fix', 
   }
 })
 
+test('chromium: Vitals tests the page as mobile and desktop through the local service', async () => {
+  const browser = await chromium.launch()
+  let service: ReturnType<typeof spawn> | undefined
+  try {
+    const { page, errors } = await open(browser, '/fast', 1500)
+    await page.route('**/package.js', (r) => r.fulfill({ contentType: 'text/javascript', body: readFileSync(join(root, 'dist/pulsewharf.js'), 'utf8') }))
+    await key(page, 'tab-Vitals').click()
+    assert.match(await page.locator('pulse-wharf .lab').innerText(), /Loads this page 3 times/)
+    await key(page, 'lab-run').click()
+    await page.locator('pulse-wharf .lab').getByText('npx pulsewharf serve').waitFor()
+
+    service = spawn(process.execPath, [join(root, 'dist/cli.js'), 'serve'], { stdio: ['ignore', 'pipe', 'inherit'] })
+    await new Promise((ready) => service!.stdout?.once('data', ready))
+    await page.evaluate(async () => {
+      const { mount } = await import(`${location.origin}/package.js`)
+      mount({ runs: 2 })
+    })
+    for (const device of ['mobile', 'desktop']) {
+      await page.locator(`pulse-wharf [data-key="device-${device}"]`).check({ force: true })
+      await key(page, 'lab-run').click()
+      await page.locator('pulse-wharf .lab th').getByText(device, { exact: false }).waitFor({ timeout: 90_000 })
+    }
+    const text = await page.locator('pulse-wharf .lab').innerText()
+    assert.match(text, /Mobile: Slow 4G, CPU 4×, median of 2/)
+    assert.match(text, /Desktop: 10 Mbit\/s, CPU 1×, median of 2/)
+    const [mobile, desktop] = await page.locator('pulse-wharf .lab tr').filter({ hasText: 'TTFB' }).locator('td').allInnerTexts().then((cells) => cells.slice(2).map((c) => Number.parseFloat(c) * (c.endsWith(' ms') ? 1 : 1000)))
+    assert.ok(mobile > desktop, `slow 4G must be slower: ${mobile} against ${desktop}`)
+
+    const [report] = await Promise.all([page.waitForEvent('popup'), page.locator('pulse-wharf .lab a').first().click()])
+    await report.locator('pulse-wharf .panel').waitFor()
+    assert.deepEqual(errors, [])
+  } finally {
+    service?.kill()
+    await browser.close()
+  }
+})
+
 test('mount before there is a body waits for it, and adds one widget only', async () => {
   const browser = await chromium.launch()
   try {

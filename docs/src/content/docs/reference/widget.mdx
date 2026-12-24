@@ -9,7 +9,7 @@ sidebar:
 |---|---|
 | Issues | Everything worth fixing, most important first |
 | Fixes | Did my change work? "Copy prompt" or "Track" on an issue remembers it, and the next load shows the result |
-| Vitals | LCP, INP, CLS, FCP and TTFB, with causes |
+| Vitals | LCP, INP, CLS, FCP and TTFB, with causes, and tests as mobile or desktop |
 | Timeline | What the visitor waited for, stage by stage. Each problem links to its fix |
 | Performance | Files and long tasks of the page load |
 | Network | Failed, slow, double, large and one-after-another API requests |
@@ -23,6 +23,28 @@ sidebar:
 The closed button counts all issues. It says "measuring" until accessibility and SEO are checked, about a second after the page has loaded.
 
 Numbers on the page match the issue list. INP needs a click or a key press; clicks on the widget do not count.
+
+## Test as mobile or desktop
+
+The numbers of the widget come from your own fast machine. To see what a phone gets, run this next to your dev server:
+
+```sh
+npx pulsewharf serve
+```
+
+Then open **Vitals**, choose the device, network and CPU, and press **Run test**. The page is loaded 3 times (change it with [`runs`](/pulsewharf/reference/package/#options)) in a separate, clean Chrome, and the medians appear next to this load. Run it for mobile and for desktop to compare them. **Causes and fixes** opens the full report.
+
+| Device | Network | CPU |
+|---|---|---|
+| Mobile | Slow 4G | 4× slower |
+| Desktop | 10 Mbit/s | 1× |
+
+These are the starting values; each can be changed.
+
+- INP needs an interaction: fill in a CSS selector of something to click.
+- The separate Chrome has no login. See [`--state`](/pulsewharf/reference/cli/#test-from-the-widget).
+- A dev server is slower than production. For real numbers, test a production build.
+- A page with a Content Security Policy must allow `http://localhost:4780` in `connect-src`.
 
 ## Settings
 
