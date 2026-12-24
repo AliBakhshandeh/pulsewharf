@@ -14,6 +14,7 @@ Each file records one decision that is not obvious from the code: what was there
 | [0002](/pulsewharf/decisions/0002-own-inp/) | Measure INP ourselves |
 | [0003](/pulsewharf/decisions/0003-one-package/) | The command line is in the same package |
 | [0004](/pulsewharf/decisions/0004-quality-checks/) | Quality checks |
+| [0005](/pulsewharf/decisions/0005-checks-while-closed/) | Check accessibility and SEO while the widget is closed |
 
 ## Template
 

@@ -59,6 +59,7 @@ export class Pulsewharf extends Base {
   #timeline: TimelineState = { full: [] }
   #baseline = 0
   #pending = false
+  #later?: ReturnType<typeof setTimeout>
   #root = this.attachShadow({ mode: 'open' })
   #view = h('div')
 
@@ -157,6 +158,7 @@ export class Pulsewharf extends Base {
 
   #render(newPage = false) {
     if (!this.#painted) return
+    this.#checkLater()
     // A redraw must not throw away the reader's scroll position or keyboard focus.
     const scroll = newPage ? 0 : (this.#view.querySelector('.body')?.scrollTop ?? 0)
     const focus = (this.#root.activeElement as HTMLElement | null)?.dataset.key
@@ -240,8 +242,9 @@ export class Pulsewharf extends Base {
   }
 
   #launcher(r: Report, issues: Issue[]) {
-    const tone = issues.some((i) => i.tone === 'poor') ? 'poor' : issues.length ? 'needs-improvement' : r.metrics.length ? 'good' : 'none'
-    const text = !r.metrics.length ? 'measuring' : issues.length ? `${issues.length} issue${issues.length > 1 ? 's' : ''}` : 'all good'
+    const checked = r.metrics.length > 0 && !!r.a11y && !!r.seo
+    const tone = issues.some((i) => i.tone === 'poor') ? 'poor' : issues.length ? 'needs-improvement' : checked ? 'good' : 'none'
+    const text = !checked && !issues.length ? 'measuring' : issues.length ? `${issues.length} issue${issues.length > 1 ? 's' : ''}` : 'all good'
     const rings = this.#settings.layout === 'panel' ? [] : METRICS.map((name) => {
       const m = r.metrics.find((x) => x.name === name)
       return h('span', { class: `ring ${m ? rate(name, m.value) : 'none'}`, title: m ? `${name} ${format(name, m.value)}` : `${name}: no value yet` }, donut(m && score(name, m.value), 26))
@@ -484,6 +487,18 @@ export class Pulsewharf extends Base {
   #copyPrompt(issue: Issue, r: Report) {
     if (!this.saved) this.#track(issue, r)
     void this.#copy(promptFor(issue, r), this.saved ? 'Prompt copied. Paste it into your AI assistant.' : 'Prompt copied. After the fix, reload: Fixes shows the result.')
+  }
+
+  /** Checks each page once after it has loaded, so the closed button never says "all good" about something unchecked. */
+  #checkLater() {
+    const path = location.pathname
+    if (this.saved || this.#later || (this.#a11yPath === path && this.#seoPath === path)) return
+    this.#later = setTimeout(() => {
+      this.#later = undefined
+      if (document.readyState !== 'complete') return this.#checkLater()
+      void this.#checkA11y()
+      void this.#checkSeo()
+    }, 1000)
   }
 
   async #checkA11y() {

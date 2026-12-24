@@ -64,6 +64,26 @@ for (const name of names) {
     }
   })
 
+  test(`${name}: the closed button counts accessibility and SEO problems, also after a client-side page change`, async () => {
+    const browser = await engines[name].launch()
+    try {
+      const page = await browser.newPage()
+      await page.goto(`${base}/fast`)
+      const launcher = key(page, 'launcher')
+      await launcher.getByText('all good').waitFor()
+      await page.evaluate(() => {
+        history.pushState(null, '', '/fast/2')
+        document.body.insertAdjacentHTML('beforeend', '<p style="color:#aaa;background:#fff">Pale text</p>')
+      })
+      await launcher.getByText(/issue/).waitFor()
+      await launcher.click()
+      await key(page, 'tab-Issues').click()
+      assert.match(await body(page), /contrast/i)
+    } finally {
+      await browser.close()
+    }
+  })
+
   test(`${name}: problems are found`, async () => {
     const browser = await engines[name].launch()
     try {

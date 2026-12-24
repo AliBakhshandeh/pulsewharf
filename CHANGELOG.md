@@ -4,6 +4,19 @@ All notable changes to this project. The format follows [Keep a Changelog](https
 
 ## Unreleased
 
+## 1.0.0 - 2026-12-24
+
+The API is now stable: breaking changes only come with a new major version. Nothing to change when you come from 0.1.0.
+
+### Changed
+
+- Accessibility and SEO are checked once per page after it has loaded, not only when the widget is opened. The SEO check requests the page's own HTML one more time; the widget leaves that request out of its results.
+
+### Fixed
+
+- The closed button said "all good" on pages with accessibility or SEO problems. It now counts them, and says "measuring" until every check is done.
+- Installing the package next to an older Playwright added a second `playwright-core`, which could break the types of Playwright tests. Any `playwright-core` from 1.50 is now accepted.
+
 ## 0.1.0 - 2026-12-24
 
 First release.

@@ -73,7 +73,7 @@ Maintainers release in two steps:
 
    ```sh
    git switch main && git pull --ff-only
-   git tag v0.1.1 && git push origin v0.1.1
+   git tag v1.0.1 && git push origin v1.0.1
    ```
 
 The [Release workflow](.github/workflows/release.yml) checks that the tag is on `main` and matches `package.json`, runs `npm run check`, and stages the version on npm with [trusted publishing](https://docs.npmjs.com/trusted-publishers): no npm token, and npm shows where the package was built. Nobody publishes from their own machine.
