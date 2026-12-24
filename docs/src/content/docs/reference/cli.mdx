@@ -30,6 +30,8 @@ It loads each page 5 times as a mid-range phone on slow 4G, takes the median, th
 
 A storage state file holds a login. Do not commit it.
 
+A sitemap index is followed one level down, for its first 20 sitemaps. Reports, folder names and messages leave out what follows the `?` in addresses, because it can hold a token.
+
 ## Test from the widget
 
 ```sh
@@ -38,7 +40,7 @@ npx pulsewharf serve
 
 Keep it running next to your dev server. The [Vitals page of the widget](/pulsewharf/reference/widget/#test-as-mobile-or-desktop) then tests the page you are looking at. For pages behind a login, add `--state <file>`.
 
-It listens on `localhost:4780` only. It answers only to pages on `localhost`, `127.0.0.1` or a name that ends in `.localhost`, and a page can only test its own site.
+It listens on `localhost:4780` only. It answers only to pages on `localhost`, `127.0.0.1` or a name that ends in `.localhost`, and a page can only test its own site: a test stops when the page goes to another one.
 
 ## Budget
 

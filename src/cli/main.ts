@@ -6,14 +6,15 @@ import type { TraceMap } from '@jridgewell/trace-mapping'
 import { chromium, devices, type Browser, type Page } from 'playwright-core'
 import { budgetText, checkBudget, readBudget, type Budget } from '../core/budget.ts'
 import { DEVICES, isCpu, isNetwork, LAB, NETWORKS, SPEEDS, type Device, type Speed } from '../core/lab.ts'
-import { combine, LIMITS, speedNote } from '../core/runs.ts'
+import { combine, DOCUMENTS, leavesSite, LIMITS, speedNote } from '../core/runs.ts'
 import { auditMemory } from '../core/memory.ts'
 import { isOwnFile } from '../core/dom.ts'
+import { redact } from '../core/redact.ts'
 import { compare, summarize } from '../core/compare.ts'
 import { format, METRICS, rate, score } from '../core/score.ts'
 import { seoScore } from '../core/seo.ts'
 import type { A11yCheck, CodeReport, MemoryFacts, Report } from '../core/types.ts'
-import { foldersFor, pageScore, ranked, readSitemap, scanHtml, type ScannedPage } from './scan.ts'
+import { foldersFor, MAX_SITEMAPS, pageScore, ranked, readSitemap, scanHtml, type ScannedPage } from './scan.ts'
 import { createService } from './serve.ts'
 import { locate, moduleUsage, readMap, selfTimes, usedCharacters, type CpuProfile, type Usage } from './code.ts'
 
@@ -44,6 +45,8 @@ interface Options extends Speed {
   memory: string[]
   code: boolean
   runs: number
+  /** refuse to go to another site: a page asked for this test, not the user */
+  stay?: boolean
 }
 
 const asset = (name: string) => readFileSync(new URL(name, import.meta.url), 'utf8')
@@ -53,15 +56,27 @@ async function visit<T>(browser: Browser, o: Options, work: (page: Page, load: (
   const device = o.device === 'desktop' ? { viewport: { width: 1350, height: 940 } } : devices['Pixel 7']
   const { defaultBrowserType: _, ...settings } = device as typeof device & { defaultBrowserType?: string }
   const context = await browser.newContext({ ...settings, storageState: o.state })
+  let left: string | undefined
   try {
     const page = await context.newPage()
+    if (o.stay) {
+      const cdp = await context.newCDPSession(page)
+      const { frameTree } = await cdp.send('Page.getFrameTree')
+      cdp.on('Fetch.requestPaused', (paused) => {
+        const reason = leavesSite(o.url, frameTree.frame.id, paused)
+        left ??= reason
+        const { requestId } = paused
+        void (reason ? cdp.send('Fetch.failRequest', { requestId, errorReason: 'Aborted' }) : cdp.send('Fetch.continueRequest', { requestId })).catch(() => {})
+      })
+      await cdp.send('Fetch.enable', DOCUMENTS)
+    }
     if (o.network !== 'none' || o.cpu > 1) {
       const cdp = await context.newCDPSession(page)
       await cdp.send('Network.enable')
       if (o.network !== 'none') await cdp.send('Network.emulateNetworkConditions', LIMITS[o.network])
       await cdp.send('Emulation.setCPUThrottlingRate', { rate: o.cpu })
     }
-    return await work(page, async () => {
+    const result = await work(page, async () => {
       const response = await page.goto(o.url, { waitUntil: 'load', timeout: 90_000 })
       if (response && response.status() >= 400) throw new Error(`${o.url} answered ${response.status()}`)
       // Pages that poll never go idle; ten seconds is enough for late content.
@@ -76,6 +91,10 @@ async function visit<T>(browser: Browser, o: Options, work: (page: Page, load: (
         await page.waitForTimeout(1500)
       }
     })
+    if (left) throw new Error(left)
+    return result
+  } catch (e) {
+    throw left ? new Error(left) : e
   } finally {
     await context.close()
   }
@@ -248,7 +267,7 @@ async function scan(browser: Browser, urls: string[], o: Options, out: string, b
   const folders = foldersFor(urls)
   const pages: ScannedPage[] = []
   for (const [i, url] of urls.entries()) {
-    console.error(`Page ${i + 1} of ${urls.length}: ${url}`)
+    console.error(`Page ${i + 1} of ${urls.length}: ${redact(url)}`)
     const page: ScannedPage = { url, folder: folders[i] }
     pages.push(page)
     try {
@@ -256,13 +275,13 @@ async function scan(browser: Browser, urls: string[], o: Options, out: string, b
       write(join(out, page.folder), page.report)
     } catch (e) {
       // One broken page must not cost the results of the others.
-      page.error = (e as Error).message.split('\n')[0]
+      page.error = redact((e as Error).message.split('\n')[0])
     }
   }
   mkdirSync(out, { recursive: true })
   writeFileSync(join(out, 'index.html'), scanHtml(pages))
   writeFileSync(join(out, 'summary.json'), JSON.stringify(ranked(pages).map(({ url, folder, report: r, error }) => ({ url: url.split(/[?#]/)[0], folder, error, score: r && pageScore(r), values: r && summarize(r), budget: r?.budget })), null, 2))
-  for (const p of ranked(pages)) console.log(p.report ? `${String(pageScore(p.report)).padStart(3)}  ${p.url}${overBudget(p.report) ? '  OVER BUDGET' : ''}` : `  –  ${p.url}  ${p.error}`)
+  for (const p of ranked(pages)) console.log(p.report ? `${String(pageScore(p.report)).padStart(3)}  ${redact(p.url)}${overBudget(p.report) ? '  OVER BUDGET' : ''}` : `  –  ${redact(p.url)}  ${p.error}`)
   console.log(`Report: ${join(out, 'index.html')}`)
   if (pages.some((p) => p.error || overBudget(p.report!))) process.exitCode = 1
 }
@@ -281,8 +300,10 @@ function serve(state?: string) {
       const close = () => void browser.close()
       signal.addEventListener('abort', close)
       try {
+        // Stopped while Chrome was still starting.
+        signal.throwIfAborted()
         console.error(`${DEVICES[request.device]}, ${NETWORKS[request.network]}, CPU ${request.cpu}×, ${request.runs} runs: ${request.url.split(/[?#]/)[0]}`)
-        return await testPage(browser, { ...request, clicks: request.click ? [request.click] : [], state, memory: [], code: false }, undefined, say)
+        return await testPage(browser, { ...request, clicks: request.click ? [request.click] : [], state, memory: [], code: false, stay: true }, undefined, say)
       } finally {
         signal.removeEventListener('abort', close)
         await browser.close()
@@ -350,12 +371,14 @@ async function main() {
 
   const urls = [...positionals]
   if (values.sitemap) {
-    const { pages, left } = await readSitemap(values.sitemap, maxPages, async (u) => {
+    const { pages, left, skipped, failed } = await readSitemap(values.sitemap, maxPages, async (u) => {
       const res = await fetch(u, { signal: AbortSignal.timeout(30_000) })
       if (!res.ok) throw new Error(`${u} answered ${res.status}`)
       return res.text()
     })
     if (!pages.length) throw new Error(`No pages found in ${values.sitemap}`)
+    if (skipped) console.log(`${skipped} sitemaps of the index are not read: only the first ${MAX_SITEMAPS} are.`)
+    if (failed) console.log(`${failed} sitemaps of the index could not be read, so their pages are missing.`)
     if (left) console.log(`${left} pages of the sitemap are not tested. Raise --max-pages to include them.`)
     urls.push(...pages)
   }
@@ -372,6 +395,6 @@ async function main() {
 }
 
 main().catch((e: Error) => {
-  console.error(`pulsewharf: ${e.message.split('\n')[0]}`)
+  console.error(`pulsewharf: ${redact(e.message.split('\n')[0])}`)
   process.exitCode = 2
 })

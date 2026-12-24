@@ -163,7 +163,8 @@ for (const name of names) {
       await press()
       const panel = page.locator('pulse-wharf .panel')
       await panel.waitFor()
-      assert.equal(await panel.evaluate((e) => getComputedStyle(e).position), 'fixed')
+      // Found and read in one step: the widget replaces its panel at every redraw, and a removed one has no style.
+      assert.equal(await page.locator('pulse-wharf').evaluate((e) => getComputedStyle(e.shadowRoot!.querySelector('.panel')!).position), 'fixed')
       await press()
       await panel.waitFor({ state: 'detached' })
     } finally {

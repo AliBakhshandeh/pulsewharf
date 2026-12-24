@@ -13,6 +13,18 @@ export const speedNote = (o: Speed & { device: Device }) => {
   return `Simulated ${o.device === 'desktop' ? 'desktop' : 'phone'}: ${network}${o.cpu > 1 ? `, CPU slowed ${o.cpu}×` : ''}.`
 }
 
+/** Parameters of Fetch.enable: only documents wait for an answer, so no other request is slowed. */
+export const DOCUMENTS = { patterns: [{ urlPattern: '*', resourceType: 'Document' as const }] }
+
+/**
+ * Why a paused document may not load, or undefined when it may. A page asks for a test of its own site, but it
+ * can redirect to another one, where the click of the test would be made with the user's login.
+ */
+export function leavesSite(asked: string, mainFrame: string, paused: { frameId: string; request: { url: string } }): string | undefined {
+  const { origin } = new URL(paused.request.url)
+  return paused.frameId === mainFrame && origin !== new URL(asked).origin ? `The page went to another site, ${origin}. Open that page to test it.` : undefined
+}
+
 /** One report out of several loads of a page, with the medians. SEO and accessibility are in the first load. */
 export function combine(all: Report[]): Report {
   const spread: Summary = {}
