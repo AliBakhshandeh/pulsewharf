@@ -4,6 +4,8 @@ All notable changes to this project. The format follows [Keep a Changelog](https
 
 ## Unreleased
 
+## 1.2.0 - 2026-12-24
+
 ### Added
 
 - A browser extension for Chrome and Firefox, not in the stores yet: its toolbar button opens the widget on any page, without installing anything in the project. In Chrome it also tests any site as mobile or desktop by itself, without `pulsewharf serve`. Build it with `npm run build` and load the folder `dist-extension`.
