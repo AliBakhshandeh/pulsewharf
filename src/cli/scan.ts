@@ -13,21 +13,41 @@ export interface ScannedPage {
 const entities: Record<string, string> = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&apos;': "'" }
 const locations = (xml: string) => [...xml.matchAll(/<loc>\s*(?:<!\[CDATA\[)?\s*([^<\]]+?)\s*(?:\]\]>)?\s*<\/loc>/g)].map((m) => m[1].replace(/&(amp|lt|gt|quot|apos);/g, (e) => entities[e]))
 
-/** The pages in a sitemap, following a sitemap index one level down. */
-export async function readSitemap(url: string, max: number, get: (url: string) => Promise<string>): Promise<{ pages: string[]; left: number }> {
-  const xml = await get(url)
-  const found = locations(xml)
-  const all = /<sitemapindex[\s>]/.test(xml) ? (await Promise.all(found.slice(0, 20).map(async (u) => locations(await get(u))))).flat() : found
-  const pages = [...new Set(all)].filter((u) => URL.canParse(u) && /^https?:/.test(u))
-  return { pages: pages.slice(0, max), left: Math.max(0, pages.length - max) }
+export const MAX_SITEMAPS = 20
+
+export interface Sitemap {
+  pages: string[]
+  /** pages over the limit */
+  left: number
+  /** sitemaps of an index that were not read, and those that could not be read */
+  skipped: number
+  failed: number
 }
 
-/** A folder name for each address, never the same one twice. */
+/** The pages in a sitemap, following a sitemap index one level down. */
+export async function readSitemap(url: string, max: number, get: (url: string) => Promise<string>): Promise<Sitemap> {
+  const xml = await get(url)
+  let all = locations(xml)
+  let [skipped, failed] = [0, 0]
+  if (/<sitemapindex[\s>]/.test(xml)) {
+    const read = await Promise.allSettled(all.slice(0, MAX_SITEMAPS).map(get))
+    skipped = Math.max(0, all.length - MAX_SITEMAPS)
+    const broken = read.filter((r) => r.status === 'rejected')
+    // One broken sitemap must not cost the others, but when none works the reason is what helps.
+    if (broken.length && broken.length === read.length) throw broken[0].reason
+    failed = broken.length
+    all = read.flatMap((r) => (r.status === 'fulfilled' ? locations(r.value) : []))
+  }
+  const pages = [...new Set(all)].filter((u) => URL.canParse(u) && /^https?:/.test(u))
+  return { pages: pages.slice(0, max), left: Math.max(0, pages.length - max), skipped, failed }
+}
+
+/** A folder name for each address, never the same one twice. Without the query: it can hold a token. */
 export function foldersFor(urls: string[]): string[] {
   const used = new Set<string>()
   return urls.map((url) => {
-    const { pathname, search } = new URL(url)
-    const base = (pathname + search).replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').slice(0, 60).toLowerCase() || 'home'
+    const { pathname } = new URL(url)
+    const base = pathname.replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').slice(0, 60).toLowerCase() || 'home'
     let name = base
     for (let i = 2; used.has(name); i++) name = `${base}-${i}`
     used.add(name)

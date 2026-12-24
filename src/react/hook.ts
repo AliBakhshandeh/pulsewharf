@@ -160,7 +160,8 @@ export function install() {
   const nothing = () => {}
   // React DevTools or Fast Refresh may already own the hook. Then listen in, do not replace it.
   const renderers = new Map<number, { bundleType?: number }>()
-  const hook = g.__REACT_DEVTOOLS_GLOBAL_HOOK__ ?? {
+  const existing = g.__REACT_DEVTOOLS_GLOBAL_HOOK__
+  const hook: DevToolsHook = existing ?? {
     renderers,
     supportsFiber: true,
     inject(renderer) {
@@ -170,11 +171,12 @@ export function install() {
     },
     onCommitFiberRoot: nothing, onCommitFiberUnmount: nothing, onPostCommitFiberRoot: nothing, onScheduleFiberRoot: nothing, checkDCE: nothing,
   }
-  g.__REACT_DEVTOOLS_GLOBAL_HOOK__ = hook
   const tracker = createTracker()
   // Fast Refresh keeps no list of renderers, so their build type is noted as they register.
   const types = new Set([...(hook.renderers?.values() ?? [])].map((r) => r.bundleType))
   try {
+    // The property of React DevTools has only a getter: assigning to it throws, and would stop the app.
+    if (!existing) g.__REACT_DEVTOOLS_GLOBAL_HOOK__ = hook
     if (hook.isDisabled) throw new Error('This app turned React DevTools support off')
     const inject = hook.inject
     hook.inject = function (renderer) {

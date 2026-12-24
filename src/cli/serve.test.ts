@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict'
 import { request } from 'node:http'
+import { connect } from 'node:net'
 import { after, before, test } from 'node:test'
 import type { AddressInfo } from 'node:net'
 import { isLocal, readLab, type LabRequest } from '../core/lab.ts'
 import type { Report } from '../core/types.ts'
+import { leavesSite } from '../core/runs.ts'
 import { createService } from './serve.ts'
 
 const page = 'http://localhost:3000'
@@ -75,6 +77,28 @@ test('serve: one test at a time, a failure is told, and leaving stops the test',
   finish?.()
   await new Promise((done) => setTimeout(done, 20))
   assert.equal((await post(good)).status, 200)
+})
+
+test('serve: a sender that goes away halfway does not stop the service', async () => {
+  const uncaught: unknown[] = []
+  const note = (e: unknown) => uncaught.push(e)
+  process.on('unhandledRejection', note)
+  const socket = connect((server.address() as AddressInfo).port, '127.0.0.1')
+  await new Promise<void>((done) => socket.once('connect', done))
+  await new Promise((sent) => socket.write(`POST /run HTTP/1.1\r\nHost: localhost\r\nOrigin: ${page}\r\nContent-Type: application/json\r\nContent-Length: 100\r\n\r\n{`, sent))
+  await new Promise((done) => setTimeout(done, 50))
+  socket.destroy()
+  await new Promise((done) => setTimeout(done, 50))
+  process.off('unhandledRejection', note)
+  assert.deepEqual(uncaught, [], 'one of these ends the process')
+  assert.equal((await post(good)).status, 200)
+})
+
+test('a test may not leave the site that asked for it', () => {
+  const at = (url: string, frameId = 'main') => leavesSite('http://localhost:3000/a', 'main', { frameId, request: { url } })
+  assert.equal(at('http://localhost:3000/b'), undefined)
+  assert.equal(at('https://bank.test/', 'an iframe'), undefined)
+  assert.match(at('http://localhost:3001/')!, /another site, http:\/\/localhost:3001/)
 })
 
 test('lab: a request is checked field by field', () => {

@@ -46,7 +46,9 @@ export function watchErrors() {
 // 418 to 425 are the numbers production builds print instead of the hydration messages.
 const isHydration = (message: string) => /hydrat|server rendered (html|text)|Minified React error #(418|419|421|422|423|425)\b/i.test(message)
 
-export const errorId = (e: PageError) => `${e.kind}:${e.message.slice(0, 120)}:${e.url ?? ''}`
+// redact() numbers the queries in the order it meets them, so the numbers differ from load to load.
+const steady = (text: string) => text.replace(/\?…\d+/g, '?…')
+export const errorId = (e: PageError) => `${e.kind}:${steady(e.message).slice(0, 120)}:${steady(e.url ?? '')}`
 
 export interface ErrorFinding extends Finding {
   id: string
@@ -56,10 +58,17 @@ export interface ErrorFinding extends Finding {
 
 export function auditErrors(errors: PageError[], resources: Resource[]): ErrorFinding[] {
   const answered = new Set(resources.filter((r) => (r.status ?? 0) >= 400).map((r) => r.url))
+  const ids = new Map<string, number>()
+  const idOf = (error: PageError) => {
+    const id = errorId(error)
+    const n = (ids.get(id) ?? 0) + 1
+    ids.set(id, n)
+    return n > 1 ? `${id}:${n}` : id
+  }
   return errors.flatMap((error): ErrorFinding[] => {
     const where = error.file ? ` at ${fileName(error.file)}${error.line ? `:${error.line}` : ''}` : ''
     const times = error.count > 1 ? `, ${error.count} times` : ''
-    const base = { cost: 0, certainty: 'fact' as const, error, id: errorId(error) }
+    const base = { cost: 0, certainty: 'fact' as const, error, id: idOf(error) }
     if (error.kind === 'load') {
       // The network check already reports files the server refused.
       if (answered.has(error.url!)) return []

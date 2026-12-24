@@ -17,6 +17,7 @@ Each file records one decision that is not obvious from the code: what was there
 | [0005](/pulsewharf/decisions/0005-checks-while-closed/) | Check accessibility and SEO while the widget is closed |
 | [0006](/pulsewharf/decisions/0006-local-test-service/) | A local service for mobile and desktop tests |
 | [0007](/pulsewharf/decisions/0007-browser-extension/) | Tests inside the browser extension |
+| [0008](/pulsewharf/decisions/0008-tests-stay-on-their-site/) | Tests from the widget stay on their site |
 
 ## Template
 

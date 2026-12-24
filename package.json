@@ -59,7 +59,7 @@
     "lint": "biome lint --error-on-warnings",
     "test": "node --test \"src/**/*.test.ts\"",
     "test:coverage": "node --test --experimental-test-coverage --test-coverage-include='src/core/**' --test-coverage-include='src/cli/{scan,code}.ts' --test-coverage-include='src/react/**' --test-coverage-exclude='**/*.test.ts' --test-coverage-lines=65 \"src/**/*.test.ts\"",
-    "test:browser": "node --test \"test/browser/*.test.ts\"",
+    "test:browser": "node --test --test-concurrency=1 \"test/browser/*.test.ts\"",
     "test:frameworks": "node test/frameworks/run.ts",
     "lint:package": "publint --strict && attw --pack . --profile esm-only",
     "pack:extension": "npm run build && node scripts/pack-extension.ts",

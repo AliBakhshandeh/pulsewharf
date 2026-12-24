@@ -11,18 +11,24 @@ const fromCache = (r: Resource) => r.detailed && r.transferSize === 0
 /** The longest run of requests where each one starts just after another ends. */
 export function chainOf(requests: Resource[]): Resource[] {
   const sorted = [...requests].sort((a, b) => a.start - b.start)
-  const best = new Map<Resource, Resource[]>()
-  let longest: Resource[] = []
-  for (const r of sorted) {
-    let before: Resource[] = []
-    for (const [p, chain] of best) {
-      const gap = r.start - p.end
-      if (gap >= -1 && gap < 50 && chain.length > before.length) before = chain
+  // Only lengths and links: this runs at every redraw, and copying the chains is slow after a long session.
+  const lengths: number[] = []
+  const before: number[] = []
+  let last = -1
+  sorted.forEach((r, i) => {
+    lengths[i] = 1
+    before[i] = -1
+    for (let p = 0; p < i; p++) {
+      const gap = r.start - sorted[p].end
+      if (gap >= -1 && gap < 50 && lengths[p] >= lengths[i]) {
+        lengths[i] = lengths[p] + 1
+        before[i] = p
+      }
     }
-    const chain = [...before, r]
-    best.set(r, chain)
-    if (chain.length > longest.length) longest = chain
-  }
+    if (last < 0 || lengths[i] > lengths[last]) last = i
+  })
+  const longest: Resource[] = []
+  for (let i = last; i >= 0; i = before[i]) longest.unshift(sorted[i])
   return longest
 }
 

@@ -11,10 +11,21 @@ All notable changes to this project. The format follows [Keep a Changelog](https
 ### Changed
 
 - Without the extension, the tests as mobile or desktop are only shown on local pages, because `pulsewharf serve` tests nothing else.
+- A test started from the widget stops when the page goes to another site, by a redirect or by the click. Open that page to test it. The command line still follows redirects.
+- The report folders of a scan are named after the path only. Pages that differ only in their query get a number: `page`, `page-2`.
+- **Copy the whole report** says that the text of the page is data, not instructions.
 
 ### Fixed
 
 - The widget had no styles on pages whose Content Security Policy blocks inline styles.
+- **Security:** a page could redirect a test to another site and have a button clicked there, with the logins given to `pulsewharf serve --state`.
+- **Security:** scans wrote the query of an address, which can hold a token, to folder names, `summary.json`, `index.html` and the console. Reports also kept it for addresses without a host, such as `/api/me?token=…` in an error message.
+- `pulsewharf/react-hook` stopped the app from starting when React DevTools was installed.
+- `pulsewharf serve` stopped when a request to it was interrupted, and **Stop** did nothing while Chrome was still starting.
+- A tracked error could be called "Not seen so far" although it happened again, when its message holds an address.
+- The widget slowed pages that had sent hundreds of requests one after another.
+- A form with a field named `id` was shown as `form#[object HTMLInputElement]`.
+- One broken sitemap in a sitemap index stopped the scan, and sitemaps after the first 20 were skipped without a word.
 
 ## 1.1.0 - 2026-12-24
 

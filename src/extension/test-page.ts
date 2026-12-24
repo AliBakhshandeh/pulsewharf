@@ -1,5 +1,5 @@
 import type { LabRequest } from '../core/lab.ts'
-import { combine, LIMITS, speedNote } from '../core/runs.ts'
+import { combine, DOCUMENTS, leavesSite, LIMITS, speedNote } from '../core/runs.ts'
 import type { Report } from '../core/types.ts'
 
 const sleep = (ms: number) => new Promise<void>((done) => setTimeout(done, ms))
@@ -27,10 +27,17 @@ export async function testPage(request: LabRequest, say: (progress: string) => v
   let loaded = () => {}
   const pending = new Set<string>()
   let quietSince = Date.now()
+  let mainFrame = ''
   const onEvent = (source: chrome.debugger.Debuggee, method: string, params?: object) => {
     if (source.tabId !== tabId) return
     const { requestId } = (params ?? {}) as { requestId: string }
     if (method === 'Page.loadEventFired') loaded()
+    else if (method === 'Fetch.requestPaused') {
+      const left = leavesSite(request.url, mainFrame, params as Parameters<typeof leavesSite>[2])
+      if (left) stop(new Error(left))
+      // Not through send(): that gives up as soon as the test is stopped, and this request must still be refused.
+      chrome.debugger.sendCommand(target, left ? 'Fetch.failRequest' : 'Fetch.continueRequest', left ? { requestId, errorReason: 'Aborted' } : { requestId }).catch(() => {})
+    }
     else if (method === 'Network.requestWillBeSent') pending.add(requestId)
     else if (method === 'Network.loadingFinished' || method === 'Network.loadingFailed') {
       pending.delete(requestId)
@@ -93,6 +100,8 @@ export async function testPage(request: LabRequest, say: (progress: string) => v
     await chrome.debugger.attach(target, '1.3')
     await send('Page.enable')
     await send('Network.enable')
+    mainFrame = (await send<{ frameTree: { frame: { id: string } } }>('Page.getFrameTree')).frameTree.frame.id
+    await send('Fetch.enable', DOCUMENTS)
     await send('Network.setCacheDisabled', { cacheDisabled: true })
     await send('Network.setBypassServiceWorker', { bypass: true })
     if (request.network !== 'none') await send('Network.emulateNetworkConditions', LIMITS[request.network])

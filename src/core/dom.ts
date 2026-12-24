@@ -14,8 +14,10 @@ export function selectorOf(el: Element): string {
   const parts: string[] = []
   for (let node: Element | null = el; node && parts.length < 4; node = node.parentElement) {
     const classes = [...node.classList].slice(0, 2).map((c) => `.${c}`).join('')
-    parts.unshift(node.localName + (node.id ? `#${node.id}` : classes))
-    if (node.id) break
+    // Not node.id: in a form with a field named "id", that is the field.
+    const id = node.getAttribute('id')
+    parts.unshift(node.localName + (id ? `#${id}` : classes))
+    if (id) break
   }
   return parts.join(' > ')
 }

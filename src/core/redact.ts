@@ -17,6 +17,8 @@ export function redact<T>(value: T): T {
       return ADDRESS_KEYS.has(key)
         ? v.replace(/[?][^\s"'<>\])]*/g, hide).replace(/^(https?:[^#]*)#.*$/, '$1')
         : v.replace(/(https?:\/\/[^\s?#"'<>]+)([?#][^\s"'<>]*)/g, (_, base: string, query: string) => base + hide(query))
+          // A path of the same site, as in "GET /api/me?token=… failed".
+          .replace(/((?:^|[\s"'`(=,:])\.{0,2}\/[^\s?#"'<>]*)(\?(?!…)[^\s"'<>]+)/g, (_, base: string, query: string) => base + hide(query))
     }
     if (Array.isArray(v)) return v.map((x) => walk(x, key))
     if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, walk(x, k)]))

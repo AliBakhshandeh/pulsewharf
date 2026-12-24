@@ -8,11 +8,12 @@ const MAX_REPORTS = 20
 
 async function bodyOf(req: IncomingMessage) {
   let text = ''
-  for await (const chunk of req) {
-    text += chunk
-    if (text.length > MAX_BODY) return
-  }
+  // Reading fails when the sender goes away; nothing else would catch that, and the service would stop.
   try {
+    for await (const chunk of req) {
+      text += chunk
+      if (text.length > MAX_BODY) return
+    }
     return JSON.parse(text) as unknown
   } catch {
     return
