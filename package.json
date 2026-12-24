@@ -1,6 +1,6 @@
 {
   "name": "pulsewharf",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Finds why a web page is slow and how to fix it: web vitals, SEO, accessibility, network and errors in one dev widget and CLI, for any framework or none.",
   "keywords": [
     "web-vitals",
