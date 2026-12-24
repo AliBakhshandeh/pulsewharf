@@ -1,0 +1,39 @@
+{
+  "manifest_version": 3,
+  "name": "pulsewharf",
+  "version": "1.0.0",
+  "description": "Web vitals, performance, SEO and accessibility of the page you are on, with causes and fixes.",
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "debugger",
+    "storage"
+  ],
+  "action": {
+    "default_title": "pulsewharf"
+  },
+  "icons": {
+    "16": "icons/16.png",
+    "32": "icons/32.png",
+    "48": "icons/48.png",
+    "128": "icons/128.png"
+  },
+  "background": {
+    "service_worker": "background.js",
+    "scripts": [
+      "background.js"
+    ]
+  },
+  "minimum_chrome_version": "121",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "pulsewharf@alibakhshandeh.github.io",
+      "strict_min_version": "140.0",
+      "data_collection_permissions": {
+        "required": [
+          "none"
+        ]
+      }
+    }
+  }
+}

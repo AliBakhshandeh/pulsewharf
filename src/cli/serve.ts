@@ -1,11 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { createServer, type IncomingMessage } from 'node:http'
-import { LAB, readLab, type LabMessage, type LabRequest, type LabResult } from '../core/lab.ts'
+import { isLocal, LAB, readLab, type LabMessage, type LabRequest, resultOf } from '../core/lab.ts'
 import type { Report } from '../core/types.ts'
-
-const hostOf = (address: string) => (URL.canParse(address) ? new URL(address).hostname : '')
-/** Names that always mean this machine. */
-export const isLocal = (address: string) => /^(localhost|127\.0\.0\.1|\[::1\]|.+\.localhost)$/.test(hostOf(address))
 
 const MAX_BODY = 4096
 const MAX_REPORTS = 20
@@ -71,8 +67,7 @@ export function createService(service: Service) {
       const key = randomUUID()
       reports.set(key, service.html(report))
       if (reports.size > MAX_REPORTS) reports.delete(reports.keys().next().value!)
-      const values = Object.fromEntries(Object.entries(report.spread ?? {}).map(([name, s]) => [name, s.median])) as LabResult['values']
-      send({ result: { ...request, time: Date.now(), values, report: `${LAB}/report/${key}` } })
+      send({ result: resultOf(request, report, `${LAB}/report/${key}`) })
     } catch (e) {
       send({ error: (e as Error).message.split('\n')[0] })
     } finally {

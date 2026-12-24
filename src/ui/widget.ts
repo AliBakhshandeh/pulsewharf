@@ -16,7 +16,7 @@ import { button, donut, h, muted, type Child } from './dom.ts'
 import { icon, type IconName } from './icons.ts'
 import { Overlay } from './overlay.ts'
 import { DEFAULTS, loadSettings, saveSettings, type Settings } from './settings.ts'
-import { NoService, RUNS, runLab } from '../core/lab.ts'
+import { isLocal, type Lab, NoService, RUNS, runLab } from '../core/lab.ts'
 import { labStart, labView, type LabState } from './lab-view.ts'
 import { contentView, type SeoState } from './content-view.ts'
 import { css } from './styles.ts'
@@ -69,6 +69,9 @@ export class Pulsewharf extends Base {
   #root = this.attachShadow({ mode: 'open' })
   #view = h('div')
 
+  /** set by the browser extension, which can run the tests itself */
+  lab?: Lab
+
   /** page loads of one mobile or desktop test */
   set runs(count: number) {
     this.#runs = count
@@ -79,7 +82,11 @@ export class Pulsewharf extends Base {
     if (this.#root.childNodes.length) return
     // The command line is measuring this page; our own work would end up in its numbers.
     if (!this.saved && '__pulsewharf' in window) return
-    this.#root.append(h('style', {}, css), this.#view)
+    // A strict Content Security Policy blocks <style>, but not a constructed sheet.
+    const sheet = new CSSStyleSheet()
+    sheet.replaceSync(css)
+    this.#root.adoptedStyleSheets = [sheet]
+    this.#root.append(this.#view)
     this.#apply(loadSettings())
     if (this.saved) {
       this.setAttribute('report', '')
@@ -385,7 +392,7 @@ export class Pulsewharf extends Base {
       case 'Home': return homeView(this.#states(r), issues, sections, { metric: openMetric, issue: (i) => this.#select(i), page: (name) => this.#go('Home', name as Page) })
       case 'Issues': return issuesView(issues, (i) => this.#select(i))
       case 'Issue': return this.#issuePage(r, issues)
-      case 'Vitals': return h('div', {}, vitalsView(this.#states(r), openMetric), !this.saved && this.#labSection(r))
+      case 'Vitals': return h('div', {}, vitalsView(this.#states(r), openMetric), !this.saved && (this.lab || isLocal(location.href)) && this.#labSection(r))
       case 'Metric': return this.#metricPage(r, issues)
       case 'Performance': return performanceView(r.page, this.#filter, (text) => (this.#filter = text))
       case 'Fixes': {
@@ -445,6 +452,7 @@ export class Pulsewharf extends Base {
       run: () => void this.#runLab(),
       stop: () => this.#labStop?.abort(),
       copy: (text) => void this.#copy(text),
+      open: this.lab?.open,
     })
   }
 
@@ -460,7 +468,7 @@ export class Pulsewharf extends Base {
     this.#setLab({ progress: 'Starting', error: undefined, offline: false })
     let end: Partial<LabState> = {}
     try {
-      const result = await runLab({ url: location.href, device, network, cpu, runs: this.#runs, click }, (progress) => this.#setLab({ progress }), stop.signal)
+      const result = await (this.lab?.run ?? runLab)({ url: location.href, device, network, cpu, runs: this.#runs, click }, (progress) => this.#setLab({ progress }), stop.signal)
       end = { results: { ...this.#lab.results, [device]: result } }
     } catch (e) {
       if (e instanceof NoService) end = { offline: true }

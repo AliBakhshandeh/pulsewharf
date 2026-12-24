@@ -152,6 +152,26 @@ test('chromium: Vitals tests the page as mobile and desktop through the local se
   }
 })
 
+for (const name of names) {
+  test(`${name}: the extension opens and closes a styled widget under a strict policy`, async () => {
+    const browser = await engines[name].launch()
+    try {
+      const page = await browser.newPage()
+      await page.route('**/strict', (r) => r.fulfill({ contentType: 'text/html', headers: { 'content-security-policy': "default-src 'self'" }, body: '<!doctype html><title>Strict</title><h1>Hello</h1>' }))
+      await page.goto(`${base}/strict`)
+      const press = () => page.evaluate(readFileSync(join(root, 'dist-extension/page.js'), 'utf8'))
+      await press()
+      const panel = page.locator('pulse-wharf .panel')
+      await panel.waitFor()
+      assert.equal(await panel.evaluate((e) => getComputedStyle(e).position), 'fixed')
+      await press()
+      await panel.waitFor({ state: 'detached' })
+    } finally {
+      await browser.close()
+    }
+  })
+}
+
 test('mount before there is a body waits for it, and adds one widget only', async () => {
   const browser = await chromium.launch()
   try {

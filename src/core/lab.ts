@@ -1,5 +1,5 @@
 import { ownRequests } from './dom.ts'
-import type { MetricName } from './types.ts'
+import type { MetricName, Report } from './types.ts'
 
 // Tests of a page in a separate Chrome, with another device, network and CPU. A page cannot do that to
 // itself, so the widget asks `pulsewharf serve` on the same machine.
@@ -39,6 +39,10 @@ export interface LabResult extends LabRequest {
 export const LAB = 'http://localhost:4780'
 export const SERVE = 'npx pulsewharf serve'
 
+const hostOf = (address: string) => (URL.canParse(address) ? new URL(address).hostname : '')
+/** Names that always mean this machine. The service tests nothing else. */
+export const isLocal = (address: string) => /^(localhost|127\.0\.0\.1|\[::1\]|.+\.localhost)$/.test(hostOf(address))
+
 export const isNetwork = (x: unknown): x is Speed['network'] => typeof x === 'string' && Object.hasOwn(NETWORKS, x)
 /** Chrome accepts more, but beyond 20 a page only times out. */
 export const isCpu = (x: unknown): x is number => typeof x === 'number' && x >= 1 && x <= 20
@@ -56,6 +60,19 @@ export function readLab(data: unknown): LabRequest | string {
 }
 
 export type LabMessage = { progress: string } | { error: string } | { result: LabResult }
+
+export const resultOf = (request: LabRequest, report: Report, address: string): LabResult => ({
+  ...request,
+  time: Date.now(),
+  values: Object.fromEntries(Object.entries(report.spread ?? {}).map(([name, s]) => [name, s.median])),
+  report: address,
+})
+
+/** Another way to run the tests than `pulsewharf serve`: the browser extension. */
+export interface Lab {
+  run: typeof runLab
+  open(report: string): void
+}
 
 /** Thrown when nothing answers on this machine. */
 export class NoService extends Error {}

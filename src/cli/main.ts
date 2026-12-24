@@ -6,12 +6,13 @@ import type { TraceMap } from '@jridgewell/trace-mapping'
 import { chromium, devices, type Browser, type Page } from 'playwright-core'
 import { budgetText, checkBudget, readBudget, type Budget } from '../core/budget.ts'
 import { DEVICES, isCpu, isNetwork, LAB, NETWORKS, SPEEDS, type Device, type Speed } from '../core/lab.ts'
+import { combine, LIMITS, speedNote } from '../core/runs.ts'
 import { auditMemory } from '../core/memory.ts'
 import { isOwnFile } from '../core/dom.ts'
-import { compare, spreadOf, summarize } from '../core/compare.ts'
+import { compare, summarize } from '../core/compare.ts'
 import { format, METRICS, rate, score } from '../core/score.ts'
 import { seoScore } from '../core/seo.ts'
-import type { A11yCheck, CodeReport, MemoryFacts, Report, Summary } from '../core/types.ts'
+import type { A11yCheck, CodeReport, MemoryFacts, Report } from '../core/types.ts'
 import { foldersFor, pageScore, ranked, readSitemap, scanHtml, type ScannedPage } from './scan.ts'
 import { createService } from './serve.ts'
 import { locate, moduleUsage, readMap, selfTimes, usedCharacters, type CpuProfile, type Usage } from './code.ts'
@@ -46,16 +47,6 @@ interface Options extends Speed {
 }
 
 const asset = (name: string) => readFileSync(new URL(name, import.meta.url), 'utf8')
-
-const limits = (latency: number, down: number, up: number) => ({ offline: false, latency, downloadThroughput: (down * 1024) / 8, uploadThroughput: (up * 1024) / 8 })
-// Latency in ms, then kbit/s. Slow 4G and cable are the values of Lighthouse, fast 4G is the one of Chrome DevTools.
-const LIMITS = { 'slow-4g': limits(562.5, 1474.56, 675), 'fast-4g': limits(165, 7910, 1318), cable: limits(40, 10_240, 10_240) }
-
-const speedNote = (o: Options) => {
-  if (o.network === 'none' && o.cpu === 1) return 'No throttling: this machine is faster than most phones.'
-  const network = o.network === 'none' ? 'full network speed' : NETWORKS[o.network].replace(/^S/, 's').replace(/^F/, 'f')
-  return `Simulated ${o.device === 'desktop' ? 'desktop' : 'phone'}: ${network}${o.cpu > 1 ? `, CPU slowed ${o.cpu}×` : ''}.`
-}
 
 /** Loads the page in a clean profile, so nothing is cached between runs. */
 async function visit<T>(browser: Browser, o: Options, work: (page: Page, load: () => Promise<void>) => Promise<T>): Promise<T> {
@@ -205,24 +196,7 @@ async function testPage(browser: Browser, o: Options, budget?: Budget, say: (pro
     say(`Run ${i + 1} of ${o.runs}`)
     all.push(await measure(browser, o, i === 0))
   }
-  const spread: Summary = {}
-  for (const name of METRICS) {
-    const found = all.flatMap((r) => r.metrics.find((m) => m.name === name)?.value ?? [])
-    if (found.length) spread[name] = spreadOf(found)
-  }
-  // A metric's details come from the run that measured its median, together with that run's files and tasks.
-  const main = spread.LCP ? 'LCP' : 'FCP'
-  const typical = all.find((r) => r.metrics.find((m) => m.name === main)?.value === spread[main]?.median) ?? all[0]
-  const metrics = METRICS.flatMap((name) => {
-    for (const r of all) {
-      const found = r.metrics.find((m) => m.name === name && m.value === spread[name]?.median)
-      if (found) return [r === typical ? found : { ...found, page: r.page }]
-    }
-    return []
-  })
-  // An error in any run counts, not only in the typical one.
-  const errors = [...Map.groupBy(all.flatMap((r) => r.errors ?? []), (e) => `${e.kind} ${e.message} ${e.file} ${e.line} ${e.url}`).values()].map(([e]) => e)
-  const report: Report = { ...typical, metrics, errors, seo: all[0].seo, content: all[0].content, a11y: all[0].a11y, spread, runs: o.runs }
+  const report = combine(all)
   if (o.code) {
     say('Profiling code')
     report.code = await inspectCode(browser, o)

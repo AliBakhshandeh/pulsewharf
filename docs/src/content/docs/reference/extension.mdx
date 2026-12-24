@@ -1,0 +1,40 @@
+---
+title: Browser extension
+description: Use pulsewharf on any page, without adding it to a project.
+sidebar:
+  order: 4
+---
+
+The extension opens the same widget on the page you are on. Press its toolbar button to open the widget, and again to close it. It does nothing on a page before you press the button.
+
+## Install it from the source
+
+```sh
+git clone https://github.com/AliBakhshandeh/pulsewharf.git
+cd pulsewharf
+npm install
+npm run build
+```
+
+Open `chrome://extensions`, turn on **Developer mode**, press **Load unpacked** and choose the folder `dist-extension`.
+
+## Test as mobile or desktop
+
+In Chrome, open **Vitals** and choose the device, network and CPU under **Test as mobile or desktop**. **Run test** loads the page 3 times in a window of its own, then closes it. It needs no other command.
+
+- Keep that window visible: a hidden page does not paint.
+- Chrome shows a bar that says pulsewharf is debugging the browser. **Cancel** stops the test.
+- The page is loaded with your logins and other extensions. For numbers from a clean browser, use the [command line](/pulsewharf/reference/cli/).
+- A selector for INP is really clicked, as you. Do not choose a button that buys or deletes something.
+
+Firefox has no such interface for extensions. There these tests need a local page and [`pulsewharf serve`](/pulsewharf/reference/cli/#test-from-the-widget).
+
+## Limits
+
+- Browser pages and the extension stores do not allow extensions. The button shows `!` there.
+- Errors from before you pressed the button are not seen, except failed files.
+- The reasons why React components render again need the [hook in your project](/pulsewharf/guides/react-vite/).
+
+## Privacy
+
+Nothing leaves your browser: see the [privacy policy](/pulsewharf/reference/privacy/).

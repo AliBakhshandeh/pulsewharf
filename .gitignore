@@ -1,6 +1,8 @@
 node_modules/
 dist/
+dist-extension/
 *.tgz
+pulsewharf-chrome.zip
 .env
 .DS_Store
 .astro/

@@ -2,9 +2,9 @@ import assert from 'node:assert/strict'
 import { request } from 'node:http'
 import { after, before, test } from 'node:test'
 import type { AddressInfo } from 'node:net'
-import { readLab, type LabRequest } from '../core/lab.ts'
+import { isLocal, readLab, type LabRequest } from '../core/lab.ts'
 import type { Report } from '../core/types.ts'
-import { createService, isLocal } from './serve.ts'
+import { createService } from './serve.ts'
 
 const page = 'http://localhost:3000'
 const good = { url: `${page}/a?b=1`, device: 'mobile', network: 'slow-4g', cpu: 4, runs: 3 }

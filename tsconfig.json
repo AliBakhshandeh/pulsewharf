@@ -10,7 +10,7 @@
     "erasableSyntaxOnly": true,
     "skipLibCheck": true,
     "jsx": "react-jsx",
-    "types": ["node"]
+    "types": ["node", "chrome"]
   },
   "include": ["src", "test", "test-page", "scripts", "build.ts"]
 }
