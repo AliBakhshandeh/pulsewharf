@@ -14,6 +14,24 @@ sidebar:
 
 The package is ESM and has types. React 18 or newer is an optional peer dependency, only for `pulsewharf/react`.
 
+## Options
+
+| Option | What it does | Default |
+|---|---|---|
+| `runs` | page loads of one [mobile or desktop test](/pulsewharf/reference/widget/#test-as-mobile-or-desktop), 1 to 20. More runs give a steadier median and take longer | `3` |
+
+```tsx
+<Pulsewharf runs={5} />
+```
+
+```js
+mount({ runs: 5 })
+```
+
+```html
+<script src="…/pulsewharf.min.js" data-auto data-runs="5"></script>
+```
+
 ## Remove the widget
 
 ```js

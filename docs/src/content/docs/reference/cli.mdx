@@ -15,7 +15,9 @@ It loads each page 5 times as a mid-range phone on slow 4G, takes the median, th
 |---|---|---|
 | `--runs <n>` | page loads to take the median of | `5` |
 | `--desktop` | desktop screen and network | a phone |
-| `--no-throttle` | use this machine's full speed | |
+| `--network <name>` | `slow-4g`, `fast-4g`, `cable` (10 Mbit/s) or `none` | `slow-4g`, or `cable` with `--desktop` |
+| `--cpu <n>` | how many times slower than this machine, 1 to 20 | `4`, or `1` with `--desktop` |
+| `--no-throttle` | use this machine's full speed: `--network none --cpu 1` | |
 | `--click <selector>` | click this after loading, to measure INP; can be repeated | |
 | `--state <file>` | [Playwright storage state](https://playwright.dev/docs/auth), for pages behind a login | |
 | `--baseline <file>` | `report.json` of an earlier run to compare with | |
@@ -27,6 +29,16 @@ It loads each page 5 times as a mid-range phone on slow 4G, takes the median, th
 | `--out <folder>` | where to write `report.json` and `report.html` | `pulsewharf-report` |
 
 A storage state file holds a login. Do not commit it.
+
+## Test from the widget
+
+```sh
+npx pulsewharf serve
+```
+
+Keep it running next to your dev server. The [Vitals page of the widget](/pulsewharf/reference/widget/#test-as-mobile-or-desktop) then tests the page you are looking at. For pages behind a login, add `--state <file>`.
+
+It listens on `localhost:4780` only. It answers only to pages on `localhost`, `127.0.0.1` or a name that ends in `.localhost`, and a page can only test its own site.
 
 ## Budget
 

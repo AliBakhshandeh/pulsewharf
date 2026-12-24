@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
 
-const BUDGET_KB = 46 // gzip; 44.4 KB at 0.1.0
+const BUDGET_KB = 48 // gzip; 44.5 KB at 1.0.0, 46.0 KB with the mobile and desktop tests of 1.1.0
 
 const kb = gzipSync(readFileSync(new URL('../dist/pulsewharf.min.js', import.meta.url))).byteLength / 1024
 console.log(`widget: ${kb.toFixed(1)} KB gzip, budget ${BUDGET_KB} KB`)

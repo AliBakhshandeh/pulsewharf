@@ -10,7 +10,7 @@ pulsewharf is a custom element with no framework inside. A plain HTML page needs
 ## With a script tag
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/pulsewharf@1.0.0/dist/pulsewharf.min.js" data-auto></script>
+<script src="https://cdn.jsdelivr.net/npm/pulsewharf@1.1.0/dist/pulsewharf.min.js" data-auto></script>
 ```
 
 `data-auto` adds the widget after the page has loaded. The tag works on any page: static HTML, WordPress, PHP, Rails, Django. Put it only in your development template, and keep the version in the address, so the file cannot change under you.
@@ -36,7 +36,7 @@ if (import.meta.env.DEV) import('pulsewharf').then(({ mount }) => mount())
 
 ```html
 <script type="module">
-  import { mount } from 'https://cdn.jsdelivr.net/npm/pulsewharf@1.0.0/dist/pulsewharf.js'
+  import { mount } from 'https://cdn.jsdelivr.net/npm/pulsewharf@1.1.0/dist/pulsewharf.js'
   mount()
 </script>
 ```

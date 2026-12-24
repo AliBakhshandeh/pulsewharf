@@ -5,6 +5,7 @@ import { parseArgs } from 'node:util'
 import type { TraceMap } from '@jridgewell/trace-mapping'
 import { chromium, devices, type Browser, type Page } from 'playwright-core'
 import { budgetText, checkBudget, readBudget, type Budget } from '../core/budget.ts'
+import { DEVICES, isCpu, isNetwork, LAB, NETWORKS, SPEEDS, type Device, type Speed } from '../core/lab.ts'
 import { auditMemory } from '../core/memory.ts'
 import { isOwnFile } from '../core/dom.ts'
 import { compare, spreadOf, summarize } from '../core/compare.ts'
@@ -12,13 +13,17 @@ import { format, METRICS, rate, score } from '../core/score.ts'
 import { seoScore } from '../core/seo.ts'
 import type { A11yCheck, CodeReport, MemoryFacts, Report, Summary } from '../core/types.ts'
 import { foldersFor, pageScore, ranked, readSitemap, scanHtml, type ScannedPage } from './scan.ts'
+import { createService } from './serve.ts'
 import { locate, moduleUsage, readMap, selfTimes, usedCharacters, type CpuProfile, type Usage } from './code.ts'
 
 const HELP = `Usage: pulsewharf <url> [more urls] [options]
+       pulsewharf serve [--state <file>]   lets the widget test its page as mobile or desktop
 
   --runs <n>          page loads to take the median of (default 5)
   --desktop           desktop screen and network (default is a mid-range phone)
-  --no-throttle       use this machine's full speed
+  --network <name>    slow-4g, fast-4g, cable or none (default slow-4g, or cable with --desktop)
+  --cpu <n>           times slower than this machine, 1 to 20 (default 4, or 1 with --desktop)
+  --no-throttle       use this machine's full speed: the same as --network none --cpu 1
   --click <selector>  click this after loading, to measure INP; can be repeated
   --state <file>      Playwright storage state, for pages behind a login
   --baseline <file>   report.json of an earlier run; exits with 1 when a metric got worse
@@ -30,10 +35,9 @@ const HELP = `Usage: pulsewharf <url> [more urls] [options]
   --no-code           skip the code profile, which needs two more page loads
   --out <folder>      where to write report.json and report.html (default pulsewharf-report)`
 
-interface Options {
+interface Options extends Speed {
   url: string
-  desktop: boolean
-  throttle: boolean
+  device: Device
   clicks: string[]
   state?: string
   memory: string[]
@@ -43,25 +47,28 @@ interface Options {
 
 const asset = (name: string) => readFileSync(new URL(name, import.meta.url), 'utf8')
 
-// The same slow 4G and CPU settings Lighthouse applies.
-const network = (desktop: boolean) =>
-  desktop
-    ? { offline: false, latency: 40, downloadThroughput: (10_240 * 1024) / 8, uploadThroughput: (10_240 * 1024) / 8 }
-    : { offline: false, latency: 562.5, downloadThroughput: (1474.56 * 1024) / 8, uploadThroughput: (675 * 1024) / 8 }
-const slowdown = (o: Options) => (o.throttle && !o.desktop ? 4 : 1)
+const limits = (latency: number, down: number, up: number) => ({ offline: false, latency, downloadThroughput: (down * 1024) / 8, uploadThroughput: (up * 1024) / 8 })
+// Latency in ms, then kbit/s. Slow 4G and cable are the values of Lighthouse, fast 4G is the one of Chrome DevTools.
+const LIMITS = { 'slow-4g': limits(562.5, 1474.56, 675), 'fast-4g': limits(165, 7910, 1318), cable: limits(40, 10_240, 10_240) }
+
+const speedNote = (o: Options) => {
+  if (o.network === 'none' && o.cpu === 1) return 'No throttling: this machine is faster than most phones.'
+  const network = o.network === 'none' ? 'full network speed' : NETWORKS[o.network].replace(/^S/, 's').replace(/^F/, 'f')
+  return `Simulated ${o.device === 'desktop' ? 'desktop' : 'phone'}: ${network}${o.cpu > 1 ? `, CPU slowed ${o.cpu}×` : ''}.`
+}
 
 /** Loads the page in a clean profile, so nothing is cached between runs. */
 async function visit<T>(browser: Browser, o: Options, work: (page: Page, load: () => Promise<void>) => Promise<T>): Promise<T> {
-  const device = o.desktop ? { viewport: { width: 1350, height: 940 } } : devices['Pixel 7']
+  const device = o.device === 'desktop' ? { viewport: { width: 1350, height: 940 } } : devices['Pixel 7']
   const { defaultBrowserType: _, ...settings } = device as typeof device & { defaultBrowserType?: string }
   const context = await browser.newContext({ ...settings, storageState: o.state })
   try {
     const page = await context.newPage()
-    if (o.throttle) {
+    if (o.network !== 'none' || o.cpu > 1) {
       const cdp = await context.newCDPSession(page)
       await cdp.send('Network.enable')
-      await cdp.send('Network.emulateNetworkConditions', network(o.desktop))
-      await cdp.send('Emulation.setCPUThrottlingRate', { rate: slowdown(o) })
+      if (o.network !== 'none') await cdp.send('Network.emulateNetworkConditions', LIMITS[o.network])
+      await cdp.send('Emulation.setCPUThrottlingRate', { rate: o.cpu })
     }
     return await work(page, async () => {
       const response = await page.goto(o.url, { waitUntil: 'load', timeout: 90_000 })
@@ -144,7 +151,7 @@ async function inspectCode(browser: Browser, o: Options): Promise<CodeReport> {
   // Under 1 kB is not worth anyone's time.
   const worst = (list: Usage[]) => list.filter((f) => f.unused > 1000).sort((a, b) => b.unused - a.unused).slice(0, 20)
   return {
-    cpuSlowdown: slowdown(o),
+    cpuSlowdown: o.cpu,
     functions: selfTimes(profile).filter((f) => f.ms >= 1 && !isOwnFile(f.frame.url)).slice(0, 20).map((f) => ({ ...locate(f.frame, maps.get(f.frame.url)), ms: f.ms })),
     files: worst(files),
     modules: worst(modules),
@@ -154,7 +161,7 @@ async function inspectCode(browser: Browser, o: Options): Promise<CodeReport> {
 
 /** Repeats the clicks and counts what is left after each garbage collection. */
 async function inspectMemory(browser: Browser, o: Options): Promise<MemoryFacts> {
-  return visit(browser, { ...o, throttle: false, clicks: [] }, async (page, load) => {
+  return visit(browser, { ...o, network: 'none', cpu: 1, clicks: [] }, async (page, load) => {
     const cdp = await page.context().newCDPSession(page)
     // The widget keeps elements for its report, which would look like a leak of the page.
     await cdp.send('Network.enable')
@@ -192,10 +199,10 @@ function html(report: Report) {
 }
 
 /** Everything about one page: the median of several loads, then the slower inspections. */
-async function testPage(browser: Browser, o: Options, budget?: Budget): Promise<Report> {
+async function testPage(browser: Browser, o: Options, budget?: Budget, say: (progress: string) => void = console.error): Promise<Report> {
   const all: Report[] = []
   for (let i = 0; i < o.runs; i++) {
-    console.error(`Run ${i + 1} of ${o.runs}`)
+    say(`Run ${i + 1} of ${o.runs}`)
     all.push(await measure(browser, o, i === 0))
   }
   const spread: Summary = {}
@@ -217,14 +224,14 @@ async function testPage(browser: Browser, o: Options, budget?: Budget): Promise<
   const errors = [...Map.groupBy(all.flatMap((r) => r.errors ?? []), (e) => `${e.kind} ${e.message} ${e.file} ${e.line} ${e.url}`).values()].map(([e]) => e)
   const report: Report = { ...typical, metrics, errors, seo: all[0].seo, content: all[0].content, a11y: all[0].a11y, spread, runs: o.runs }
   if (o.code) {
-    console.error('Profiling code')
+    say('Profiling code')
     report.code = await inspectCode(browser, o)
   }
   if (o.memory.length) {
-    console.error('Looking for memory leaks')
+    say('Looking for memory leaks')
     report.memory = await inspectMemory(browser, o)
   }
-  report.env.notes.push(o.throttle ? `Simulated ${o.desktop ? 'desktop: 10 Mbit/s' : 'phone: slow 4G, CPU slowed 4×'}.` : 'No throttling: this machine is faster than most phones.')
+  report.env.notes.push(speedNote(o))
   const asked = new URL(o.url)
   if (report.url !== asked.origin + asked.pathname) report.env.notes.push(`Asked for ${asked.pathname} but was redirected to ${report.url}.`)
   if (budget) report.budget = checkBudget(budget, report)
@@ -292,6 +299,34 @@ const whole = (name: string, text: string) => {
   return n
 }
 
+function serve(state?: string) {
+  const server = createService({
+    html,
+    async test(request, say, signal) {
+      const browser = await launch()
+      const close = () => void browser.close()
+      signal.addEventListener('abort', close)
+      try {
+        console.error(`${DEVICES[request.device]}, ${NETWORKS[request.network]}, CPU ${request.cpu}×, ${request.runs} runs: ${request.url.split(/[?#]/)[0]}`)
+        return await testPage(browser, { ...request, clicks: request.click ? [request.click] : [], state, memory: [], code: false }, undefined, say)
+      } finally {
+        signal.removeEventListener('abort', close)
+        await browser.close()
+      }
+    },
+  })
+  const port = new URL(LAB).port
+  return new Promise<void>((done, fail) => {
+    server.on('error', (e: NodeJS.ErrnoException) => fail(e.code === 'EADDRINUSE' ? new Error(`Port ${port} is in use. Is "pulsewharf serve" already running?`) : e))
+    server.listen(Number(port), '127.0.0.1', () => {
+      console.log('Ready. Open Vitals in the widget of a page on localhost, and choose Mobile or Desktop. Stop with Ctrl+C.')
+      done()
+    })
+  })
+}
+
+const launch = () => chromium.launch({ channel: 'chrome' })
+
 async function main() {
   const { values, positionals } = parseArgs({
     allowPositionals: true,
@@ -300,6 +335,8 @@ async function main() {
       runs: { type: 'string', default: '5' },
       desktop: { type: 'boolean', default: false },
       throttle: { type: 'boolean', default: true },
+      network: { type: 'string' },
+      cpu: { type: 'string' },
       code: { type: 'boolean', default: true },
       click: { type: 'string', multiple: true, default: [] },
       memory: { type: 'string', multiple: true, default: [] },
@@ -317,6 +354,11 @@ async function main() {
     process.exitCode = values.help ? 0 : 2
     return
   }
+  if (positionals[0] === 'serve') {
+    // A wrong path must fail now, not at the first test.
+    if (values.state) readFileSync(values.state)
+    return serve(values.state)
+  }
   const maxPages = whole('max-pages', values['max-pages'])
   const wrong = [...positionals, ...(values.sitemap ? [values.sitemap] : [])].find((u) => !URL.canParse(u))
   if (wrong) throw new Error(`Not a full address: ${wrong}`)
@@ -324,7 +366,13 @@ async function main() {
   const baseline = values.baseline ? (JSON.parse(readFileSync(values.baseline, 'utf8')) as Report) : undefined
   if (baseline && baseline.version !== 1) throw new Error(`${values.baseline} is not a pulsewharf report`)
   const budget = values.budget ? readBudget(readFileSync(values.budget, 'utf8')) : undefined
-  const o: Options = { url: positionals[0], desktop: values.desktop, throttle: values.throttle, clicks: values.click, state: values.state, memory: values.memory, code: values.code, runs: whole('runs', values.runs) }
+  const device = values.desktop ? 'desktop' : 'mobile'
+  const usual: Speed = values.throttle ? SPEEDS[device] : { network: 'none', cpu: 1 }
+  const network = values.network ?? usual.network
+  const cpu = values.cpu === undefined ? usual.cpu : Number(values.cpu)
+  if (!isNetwork(network)) throw new Error(`--network must be one of ${Object.keys(NETWORKS).join(', ')}`)
+  if (!isCpu(cpu)) throw new Error('--cpu must be a number from 1 to 20')
+  const o: Options = { url: positionals[0], device, network, cpu, clicks: values.click, state: values.state, memory: values.memory, code: values.code, runs: whole('runs', values.runs) }
 
   const urls = [...positionals]
   if (values.sitemap) {
@@ -340,7 +388,7 @@ async function main() {
   const many = urls.length > 1 || !!values.sitemap
   if (many && baseline) throw new Error('--baseline works with one address only')
 
-  const browser = await chromium.launch({ channel: 'chrome' })
+  const browser = await launch()
   try {
     if (many) await scan(browser, [...new Set(urls)], o, values.out, budget)
     else await single(browser, o, values.out, budget, baseline)
