@@ -1,0 +1,31 @@
+---
+title: Lit and web components
+description: Add pulsewharf to an app made of web components.
+sidebar:
+  order: 11
+---
+
+pulsewharf is a web component too, named `pulse-wharf`, with its styles inside its own shadow root.
+
+## Install
+
+```sh
+npm install --save-dev pulsewharf
+```
+
+## Add the widget
+
+```js
+// src/main.js
+import './my-app.js'
+
+if (import.meta.env.DEV) import('pulsewharf').then(({ mount }) => mount())
+```
+
+## Production
+
+`import.meta.env.DEV` is `false` in a production build, so the bundler removes the import and nothing of pulsewharf ships.
+
+## Check it
+
+Open the app. A small round button with a score appears in the bottom corner. Click it, or read [what each page of the widget answers](/pulsewharf/reference/widget/).

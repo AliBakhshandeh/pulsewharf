@@ -1,0 +1,55 @@
+---
+title: Continuous integration
+description: Fail a build when a page gets slower or breaks a limit.
+sidebar:
+  order: 14
+---
+
+The command line exits with `1` when a limit is broken, so any CI can use it.
+
+## With a budget
+
+```json
+// budget.json, without this line
+{ "LCP": 2500, "CLS": 0.1, "jsKb": 300, "errors": 0, "seo": 90 }
+```
+
+```yaml
+# .github/workflows/performance.yml
+name: Performance
+on: pull_request
+
+permissions:
+  contents: read
+
+jobs:
+  budget:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm run build
+      - run: npm start & npx wait-on http://localhost:3000
+      - run: npx pulsewharf http://localhost:3000 --budget budget.json
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: pulsewharf-report
+          path: pulsewharf-report
+```
+
+GitHub's Ubuntu runners already have Chrome. Elsewhere, install it first.
+
+A report holds addresses and text of the page. Do not upload it from a private app to a public place.
+
+## Against an earlier run
+
+```sh
+npx pulsewharf https://example.com --out before
+npx pulsewharf https://staging.example.com --baseline before/report.json
+```
+
+Compare runs from the same kind of machine only: a slower runner looks like a slower page. See [every option](/pulsewharf/reference/cli/).

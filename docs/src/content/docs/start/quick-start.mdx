@@ -1,0 +1,139 @@
+---
+title: Quick start
+description: Add the widget to a page, or test an address from the command line.
+sidebar:
+  order: 2
+---
+
+import { Tabs, TabItem } from "@astrojs/starlight/components";
+
+## The widget
+
+```sh
+npm install --save-dev pulsewharf
+```
+
+A plain HTML page needs no install.
+
+<Tabs syncKey="framework">
+<TabItem label="Plain HTML">
+
+```html
+<script src="https://cdn.jsdelivr.net/npm/pulsewharf@0.1.0/dist/pulsewharf.min.js" data-auto></script>
+```
+
+[Full guide](/pulsewharf/guides/vanilla-js/)
+
+</TabItem>
+<TabItem label="React">
+
+```jsx
+import { Pulsewharf } from 'pulsewharf/react'
+
+// once, near the root
+{import.meta.env.DEV && <Pulsewharf />}
+```
+
+[Full guide](/pulsewharf/guides/react-vite/)
+
+</TabItem>
+<TabItem label="Next.js">
+
+```tsx
+// app/layout.tsx
+import { Pulsewharf } from 'pulsewharf/react'
+
+// inside <body>
+{process.env.NODE_ENV === 'development' && <Pulsewharf />}
+```
+
+[Full guide](/pulsewharf/guides/nextjs/)
+
+</TabItem>
+<TabItem label="Vue">
+
+```js
+// src/main.js
+if (import.meta.env.DEV) import('pulsewharf').then(({ mount }) => mount())
+```
+
+[Full guide](/pulsewharf/guides/vue/)
+
+</TabItem>
+<TabItem label="Nuxt">
+
+```ts
+// app/plugins/pulsewharf.client.ts
+export default defineNuxtPlugin(() => {
+  if (import.meta.dev) import('pulsewharf').then(({ mount }) => mount())
+})
+```
+
+[Full guide](/pulsewharf/guides/nuxt/)
+
+</TabItem>
+<TabItem label="Svelte">
+
+```js
+// src/main.js
+if (import.meta.env.DEV) import('pulsewharf').then(({ mount }) => mount())
+```
+
+[Full guide](/pulsewharf/guides/svelte/)
+
+</TabItem>
+<TabItem label="SvelteKit">
+
+```js
+// src/hooks.client.js
+import { dev } from '$app/environment'
+
+if (dev) import('pulsewharf').then(({ mount }) => mount())
+```
+
+[Full guide](/pulsewharf/guides/sveltekit/)
+
+</TabItem>
+<TabItem label="Angular">
+
+```ts
+// src/main.ts
+import { isDevMode } from '@angular/core'
+
+if (isDevMode()) import('pulsewharf').then(({ mount }) => mount())
+```
+
+[Full guide](/pulsewharf/guides/angular/)
+
+</TabItem>
+<TabItem label="Astro">
+
+```astro
+<script>
+  if (import.meta.env.DEV) import('pulsewharf').then(({ mount }) => mount())
+</script>
+```
+
+[Full guide](/pulsewharf/guides/astro/)
+
+</TabItem>
+</Tabs>
+
+Solid, Preact, Lit and React Router have [guides](/pulsewharf/guides/solid/) too. Any other framework works the same way: call `mount()` in the browser.
+
+## From problem to fix
+
+1. Open the widget and go to **Issues**. The most important one is first.
+2. Open it: you see what was measured, the likely cause and the fix.
+3. **Copy prompt** gives a complete task for an AI coding assistant. Check it for private text before you share it.
+4. Reload after your change. **Fixes** says whether it is fixed, better, the same or worse.
+
+## The command line
+
+No install in the page, and numbers you can compare:
+
+```sh
+npx pulsewharf https://example.com
+```
+
+It needs Node 22 or newer and Chrome. See [Command line](/pulsewharf/reference/cli/).

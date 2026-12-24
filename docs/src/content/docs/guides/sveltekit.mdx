@@ -1,0 +1,31 @@
+---
+title: SvelteKit
+description: Add pulsewharf to a SvelteKit app.
+sidebar:
+  order: 8
+---
+
+`hooks.client.js` runs once in the browser, before the app starts.
+
+## Install
+
+```sh
+npm install --save-dev pulsewharf
+```
+
+## Add the widget
+
+```js
+// src/hooks.client.js
+import { dev } from '$app/environment'
+
+if (dev) import('pulsewharf').then(({ mount }) => mount())
+```
+
+## Production
+
+`dev` is `false` in a production build, so the bundler removes the import and nothing of pulsewharf ships.
+
+## Check it
+
+Open the app. A small round button with a score appears in the bottom corner. Click it, or read [what each page of the widget answers](/pulsewharf/reference/widget/).

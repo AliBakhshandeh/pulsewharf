@@ -1,0 +1,96 @@
+{
+  "name": "pulsewharf",
+  "version": "0.1.0",
+  "description": "Finds why a web page is slow and how to fix it: web vitals, SEO, accessibility, network and errors in one dev widget and CLI, for any framework or none.",
+  "keywords": [
+    "web-vitals",
+    "performance",
+    "seo",
+    "accessibility",
+    "devtools",
+    "lcp",
+    "inp",
+    "cls",
+    "core-web-vitals",
+    "performance-budget"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/AliBakhshandeh/pulsewharf.git"
+  },
+  "homepage": "https://alibakhshandeh.github.io/pulsewharf/",
+  "bugs": "https://github.com/AliBakhshandeh/pulsewharf/issues",
+  "type": "module",
+  "sideEffects": [
+    "./dist/react-hook.js",
+    "./dist/*.min.js",
+    "./src/react/auto.ts"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "files": [
+    "dist",
+    "types"
+  ],
+  "bin": {
+    "pulsewharf": "dist/cli.js"
+  },
+  "jsdelivr": "./dist/pulsewharf.min.js",
+  "unpkg": "./dist/pulsewharf.min.js",
+  "exports": {
+    ".": {
+      "types": "./types/index.d.ts",
+      "default": "./dist/pulsewharf.js"
+    },
+    "./react": {
+      "types": "./types/react.d.ts",
+      "default": "./dist/react.js"
+    },
+    "./react-hook": {
+      "types": "./types/react-hook.d.ts",
+      "default": "./dist/react-hook.js"
+    }
+  },
+  "scripts": {
+    "build": "node build.ts",
+    "type-check": "tsc",
+    "lint": "biome lint --error-on-warnings",
+    "test": "node --test \"src/**/*.test.ts\"",
+    "test:coverage": "node --test --experimental-test-coverage --test-coverage-include='src/core/**' --test-coverage-include='src/cli/{scan,code}.ts' --test-coverage-include='src/react/**' --test-coverage-exclude='**/*.test.ts' --test-coverage-lines=65 \"src/**/*.test.ts\"",
+    "test:browser": "node --test \"test/browser/*.test.ts\"",
+    "test:frameworks": "node test/frameworks/run.ts",
+    "lint:package": "publint --strict && attw --pack . --profile esm-only",
+    "size": "node scripts/bundle-size.ts",
+    "check": "npm run lint && npm run type-check && npm run test:coverage && npm run build && npm run lint:package && npm run size",
+    "prepack": "npm run build",
+    "demo": "npm run build && node test-page/server.ts"
+  },
+  "dependencies": {
+    "@jridgewell/trace-mapping": "^0.3.31",
+    "playwright-core": "^1.66.1"
+  },
+  "devDependencies": {
+    "@arethetypeswrong/cli": "0.18.6",
+    "@biomejs/biome": "2.6.11",
+    "@types/node": "^22.20.8",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "esbuild": "^0.28.2",
+    "playwright": "1.66.1",
+    "publint": "0.3.25",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "^7.1.2",
+    "web-vitals": "^6.2.3"
+  },
+  "peerDependencies": {
+    "react": ">=18"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
+  }
+}

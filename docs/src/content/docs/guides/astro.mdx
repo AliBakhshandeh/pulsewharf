@@ -1,0 +1,38 @@
+---
+title: Astro
+description: Add pulsewharf to an Astro site.
+sidebar:
+  order: 12
+---
+
+A script in the shared layout covers every page.
+
+## Install
+
+```sh
+npm install --save-dev pulsewharf
+```
+
+## Add the widget
+
+```astro
+---
+// src/layouts/Layout.astro
+---
+<html lang="en">
+  <body>
+    <slot />
+    <script>
+      if (import.meta.env.DEV) import('pulsewharf').then(({ mount }) => mount())
+    </script>
+  </body>
+</html>
+```
+
+## Production
+
+`import.meta.env.DEV` is `false` in a production build, so the bundler removes the import and nothing of pulsewharf ships.
+
+## Check it
+
+Open the app. A small round button with a score appears in the bottom corner. Click it, or read [what each page of the widget answers](/pulsewharf/reference/widget/).

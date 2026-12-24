@@ -1,0 +1,45 @@
+---
+title: React Router
+description: Add pulsewharf to a React Router app in framework mode.
+sidebar:
+  order: 4
+---
+
+Add the component to the root route.
+
+## Install
+
+```sh
+npm install --save-dev pulsewharf
+```
+
+## Add the widget
+
+```tsx
+// app/root.tsx
+import { Pulsewharf } from 'pulsewharf/react'
+import { Meta, Outlet, Scripts } from 'react-router'
+
+export default function Root() {
+  return (
+    <html lang="en">
+      <head>
+        <Meta />
+      </head>
+      <body>
+        <Outlet />
+        {import.meta.env.DEV && <Pulsewharf />}
+        <Scripts />
+      </body>
+    </html>
+  )
+}
+```
+
+## Production
+
+`import.meta.env.DEV` is `false` in a production build, so the bundler removes the import and nothing of pulsewharf ships.
+
+## Check it
+
+Open the app. A small round button with a score appears in the bottom corner. Click it, or read [what each page of the widget answers](/pulsewharf/reference/widget/).

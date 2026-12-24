@@ -1,0 +1,46 @@
+---
+title: Plain JavaScript
+description: "Use pulsewharf without a framework: one script tag, or one import."
+sidebar:
+  order: 1
+---
+
+pulsewharf is a custom element with no framework inside. A plain HTML page needs one tag.
+
+## With a script tag
+
+```html
+<script src="https://cdn.jsdelivr.net/npm/pulsewharf@0.1.0/dist/pulsewharf.min.js" data-auto></script>
+```
+
+`data-auto` adds the widget after the page has loaded. The tag works on any page: static HTML, WordPress, PHP, Rails, Django. Put it only in your development template, and keep the version in the address, so the file cannot change under you.
+
+Without a CDN, copy `node_modules/pulsewharf/dist/pulsewharf.min.js` to your site and point `src` at it.
+
+To see errors from the very start of the page, put the tag first in `<head>`.
+
+## With a bundler
+
+```sh
+npm install --save-dev pulsewharf
+```
+
+```js
+// main.js
+if (import.meta.env.DEV) import('pulsewharf').then(({ mount }) => mount())
+```
+
+`import.meta.env.DEV` is Vite's. With another bundler use its own check, such as `process.env.NODE_ENV === 'development'`.
+
+## Without a build step
+
+```html
+<script type="module">
+  import { mount } from 'https://cdn.jsdelivr.net/npm/pulsewharf@0.1.0/dist/pulsewharf.js'
+  mount()
+</script>
+```
+
+## Check it
+
+Open the app. A small round button with a score appears in the bottom corner. Click it, or read [what each page of the widget answers](/pulsewharf/reference/widget/).

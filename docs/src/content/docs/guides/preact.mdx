@@ -1,0 +1,34 @@
+---
+title: Preact
+description: Add pulsewharf to a Preact app.
+sidebar:
+  order: 10
+---
+
+Mount the widget in the entry file. The React page of the widget is for React only.
+
+## Install
+
+```sh
+npm install --save-dev pulsewharf
+```
+
+## Add the widget
+
+```jsx
+// src/main.jsx
+import { render } from 'preact'
+import { App } from './app.jsx'
+
+render(<App />, document.querySelector('#app'))
+
+if (import.meta.env.DEV) import('pulsewharf').then(({ mount }) => mount())
+```
+
+## Production
+
+`import.meta.env.DEV` is `false` in a production build, so the bundler removes the import and nothing of pulsewharf ships.
+
+## Check it
+
+Open the app. A small round button with a score appears in the bottom corner. Click it, or read [what each page of the widget answers](/pulsewharf/reference/widget/).

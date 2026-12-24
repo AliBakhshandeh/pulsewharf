@@ -1,0 +1,40 @@
+---
+title: Widget
+description: Every page of the widget, and its settings.
+sidebar:
+  order: 1
+---
+
+| Page | What it answers |
+|---|---|
+| Issues | Everything worth fixing, most important first |
+| Fixes | Did my change work? "Copy prompt" or "Track" on an issue remembers it, and the next load shows the result |
+| Vitals | LCP, INP, CLS, FCP and TTFB, with causes |
+| Timeline | What the visitor waited for, stage by stage. Each problem links to its fix |
+| Performance | Files and long tasks of the page load |
+| Network | Failed, slow, double, large and one-after-another API requests |
+| Errors | JavaScript errors, unhandled promises, hydration errors and files that did not load |
+| Accessibility | Contrast, names, labels, keyboard, focus, headings and zoom of what is on screen |
+| SEO | Checks, all head and meta tags with search and social previews, the heading outline, and every link, image, video and frame |
+| Memory | Elements left after each client-side page change |
+| React | Re-renders and why. Needs [the hook](/pulsewharf/guides/react-vite/#see-why-components-render-again) |
+| Compare | This load against a saved run |
+
+Numbers on the page match the issue list. INP needs a click or a key press; clicks on the widget do not count.
+
+## Settings
+
+| Setting | Choices | Default |
+|---|---|---|
+| Theme | auto, light, dark | auto |
+| Place on the page | floating panel, side drawer, guided tour | floating panel |
+| Structure | home page, icon rail, tabs | home page |
+
+Changes are kept in `localStorage`, per site. **Reset** brings the defaults back.
+
+## Limits
+
+- Network checks cannot see the request method, so "sent more than once" is always "likely".
+- Text on images or transparent layers is reported as not measured for contrast.
+- Vague link text, such as "click here", is found in English only.
+- A Content Security Policy without `'unsafe-inline'` in `style-src` blocks the widget's styles. Allow it in development, or use the command line.

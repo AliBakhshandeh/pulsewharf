@@ -1,0 +1,16 @@
+/* The pulse, from the logo. */
+:root {
+  --sl-color-accent-low: #0d3320;
+  --sl-color-accent: #16a34a;
+  --sl-color-accent-high: #b5efc9;
+}
+:root[data-theme="light"] {
+  --sl-color-accent-low: #d3f5df;
+  --sl-color-accent: #15803d;
+  --sl-color-accent-high: #0b3b1f;
+}
+
+/* Many framework tabs: keep each label on one line; the tab row scrolls. */
+starlight-tabs [role="tab"] {
+  white-space: nowrap;
+}

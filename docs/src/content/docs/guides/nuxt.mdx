@@ -1,0 +1,31 @@
+---
+title: Nuxt
+description: Add pulsewharf to a Nuxt app.
+sidebar:
+  order: 6
+---
+
+A plugin whose name ends in `.client` runs only in the browser.
+
+## Install
+
+```sh
+npm install --save-dev pulsewharf
+```
+
+## Add the widget
+
+```ts
+// app/plugins/pulsewharf.client.ts
+export default defineNuxtPlugin(() => {
+  if (import.meta.dev) import('pulsewharf').then(({ mount }) => mount())
+})
+```
+
+## Production
+
+`import.meta.dev` is `false` in a production build, so the bundler removes the import and nothing of pulsewharf ships.
+
+## Check it
+
+Open the app. A small round button with a score appears in the bottom corner. Click it, or read [what each page of the widget answers](/pulsewharf/reference/widget/).

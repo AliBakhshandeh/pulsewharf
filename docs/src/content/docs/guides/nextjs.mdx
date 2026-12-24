@@ -1,0 +1,52 @@
+---
+title: Next.js
+description: Add pulsewharf to a Next.js app, with the reasons components render again.
+sidebar:
+  order: 3
+---
+
+The component is a client component, so it can go straight into the root layout.
+
+## Install
+
+```sh
+npm install --save-dev pulsewharf
+```
+
+## Add the widget
+
+```tsx
+// app/layout.tsx
+import { Pulsewharf } from 'pulsewharf/react'
+import type { ReactNode } from 'react'
+
+export default function RootLayout({ children }: { children: ReactNode }) {
+  return (
+    <html lang="en">
+      <body>
+        {children}
+        {process.env.NODE_ENV === 'development' && <Pulsewharf />}
+      </body>
+    </html>
+  )
+}
+```
+
+## Production
+
+The widget is not rendered in production. The dev server compiles pages on request, so its numbers are not comparable: measure a production build with the [command line](/pulsewharf/reference/cli/).
+
+## See why components render again
+
+The **React** page of the widget needs a hook that loads before `react-dom`. Next.js runs `instrumentation-client.ts` first:
+
+```ts
+// instrumentation-client.ts
+if (process.env.NODE_ENV === 'development') require('pulsewharf/react-hook')
+```
+
+It is `require`, not `import`, because an `import` cannot be inside an `if` and an `import()` finishes too late.
+
+## Check it
+
+Open the app. A small round button with a score appears in the bottom corner. Click it, or read [what each page of the widget answers](/pulsewharf/reference/widget/).

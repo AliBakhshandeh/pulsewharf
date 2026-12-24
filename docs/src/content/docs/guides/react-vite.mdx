@@ -1,0 +1,49 @@
+---
+title: React with Vite
+description: Add pulsewharf to a React app built with Vite.
+sidebar:
+  order: 2
+---
+
+`pulsewharf/react` has a component that adds the widget after the app is interactive, so it stays out of the measured load.
+
+## Install
+
+```sh
+npm install --save-dev pulsewharf
+```
+
+## Add the widget
+
+```jsx
+// src/App.jsx
+import { Pulsewharf } from 'pulsewharf/react'
+
+export default function App() {
+  return (
+    <>
+      <h1>My app</h1>
+      {import.meta.env.DEV && <Pulsewharf />}
+    </>
+  )
+}
+```
+
+## Production
+
+`import.meta.env.DEV` is `false` in a production build, so the bundler removes the import and nothing of pulsewharf ships.
+
+## See why components render again
+
+The **React** page of the widget lists re-renders and why they happened. It needs a hook that loads before `react-dom`, so it is the first import of the entry file:
+
+```jsx
+// src/main.jsx
+import 'pulsewharf/react-hook'
+```
+
+This import is not removed from production builds. It is about 4 KB and only listens, but leave it out if you do not use the React page. Component names and timings need a development build of React.
+
+## Check it
+
+Open the app. A small round button with a score appears in the bottom corner. Click it, or read [what each page of the widget answers](/pulsewharf/reference/widget/).

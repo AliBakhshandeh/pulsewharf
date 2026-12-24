@@ -1,0 +1,26 @@
+const ADDRESS_KEYS = new Set(['url', 'file', 'invoker'])
+
+/**
+ * Reports get shared, and query strings can hold tokens. Each query becomes a number, so two
+ * addresses that differ only in their query still count as two.
+ */
+export function redact<T>(value: T): T {
+  const seen = new Map<string, number>()
+  const hide = (query: string) => {
+    if (!seen.has(query)) seen.set(query, seen.size + 1)
+    return `?…${seen.get(query)}`
+  }
+  const walk = (v: unknown, key = ''): unknown => {
+    if (typeof v === 'string') {
+      // A whole address: everything after the question mark goes, also after a bracket.
+      if (key === 'url') return v.replace(/[?].*$/s, hide).replace(/^(https?:[^#]*)#.*$/, '$1')
+      return ADDRESS_KEYS.has(key)
+        ? v.replace(/[?][^\s"'<>\])]*/g, hide).replace(/^(https?:[^#]*)#.*$/, '$1')
+        : v.replace(/(https?:\/\/[^\s?#"'<>]+)([?#][^\s"'<>]*)/g, (_, base: string, query: string) => base + hide(query))
+    }
+    if (Array.isArray(v)) return v.map((x) => walk(x, key))
+    if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, walk(x, k)]))
+    return v
+  }
+  return walk(value) as T
+}

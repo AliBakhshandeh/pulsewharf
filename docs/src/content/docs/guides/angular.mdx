@@ -1,0 +1,35 @@
+---
+title: Angular
+description: Add pulsewharf to an Angular app.
+sidebar:
+  order: 13
+---
+
+Mount the widget next to `bootstrapApplication`.
+
+## Install
+
+```sh
+npm install --save-dev pulsewharf
+```
+
+## Add the widget
+
+```ts
+// src/main.ts
+import { isDevMode } from '@angular/core'
+import { bootstrapApplication } from '@angular/platform-browser'
+import { App } from './app/app'
+
+bootstrapApplication(App)
+
+if (isDevMode()) import('pulsewharf').then(({ mount }) => mount())
+```
+
+## Production
+
+`isDevMode()` is a check at run time. The widget is not loaded in production, but its file stays in the build output as a separate chunk.
+
+## Check it
+
+Open the app. A small round button with a score appears in the bottom corner. Click it, or read [what each page of the widget answers](/pulsewharf/reference/widget/).

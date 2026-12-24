@@ -1,0 +1,34 @@
+---
+title: Vue
+description: Add pulsewharf to a Vue app.
+sidebar:
+  order: 5
+---
+
+Vue needs no extra package: mount the widget in the entry file.
+
+## Install
+
+```sh
+npm install --save-dev pulsewharf
+```
+
+## Add the widget
+
+```js
+// src/main.js
+import { createApp } from 'vue'
+import App from './App.vue'
+
+createApp(App).mount('#app')
+
+if (import.meta.env.DEV) import('pulsewharf').then(({ mount }) => mount())
+```
+
+## Production
+
+`import.meta.env.DEV` is `false` in a production build, so the bundler removes the import and nothing of pulsewharf ships.
+
+## Check it
+
+Open the app. A small round button with a score appears in the bottom corner. Click it, or read [what each page of the widget answers](/pulsewharf/reference/widget/).

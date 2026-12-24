@@ -1,0 +1,32 @@
+---
+title: Introduction
+description: What pulsewharf measures, and when to use the widget or the command line.
+sidebar:
+  order: 1
+---
+
+pulsewharf finds out why a page is slow, which SEO and accessibility basics it misses, and how to fix each one.
+
+| | Widget | Command line |
+|---|---|---|
+| Runs | in your page, while you develop | in Chrome, from a terminal or CI |
+| Good for | finding a cause, checking a fix | numbers to compare, budgets, many pages |
+| Conditions | your machine and network | a mid-range phone on slow 4G, median of 5 loads |
+| Extra | highlights the element on the page | unused code, slow functions, memory leaks |
+
+Both make the same report, so an issue reads the same in both.
+
+## What to trust
+
+- **measured** was seen on this page load. **likely** is a cause to check.
+- Scores use the official Web Vitals limits: 90 and up is good, under 50 is poor. They do not equal Lighthouse scores.
+- Test a production build. A dev server compiles on request and ships unminified code.
+- Automatic accessibility checks find only part of all problems.
+
+## Browsers
+
+Chromium browsers give the most detail. Firefox and Safari do not offer every measurement; the widget then says "No support", never zero.
+
+## Your data stays with you
+
+The widget sends nothing anywhere. It requests your page once more, to compare the server's HTML with the page after JavaScript. Values in addresses, such as `?token=…`, are removed from reports. Settings and saved runs are kept in `localStorage` of your site.

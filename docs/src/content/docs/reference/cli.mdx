@@ -1,0 +1,55 @@
+---
+title: Command line
+description: Every option of the pulsewharf command, its budget file and its exit codes.
+sidebar:
+  order: 2
+---
+
+```sh
+npx pulsewharf <url> [more urls] [options]
+```
+
+It loads each page 5 times as a mid-range phone on slow 4G, takes the median, then profiles the code. It needs Node 22 or newer and Chrome.
+
+| Option | What it does | Default |
+|---|---|---|
+| `--runs <n>` | page loads to take the median of | `5` |
+| `--desktop` | desktop screen and network | a phone |
+| `--no-throttle` | use this machine's full speed | |
+| `--click <selector>` | click this after loading, to measure INP; can be repeated | |
+| `--state <file>` | [Playwright storage state](https://playwright.dev/docs/auth), for pages behind a login | |
+| `--baseline <file>` | `report.json` of an earlier run to compare with | |
+| `--budget <file>` | limits, see below | |
+| `--memory <selector>` | click this over and over and look for leaks; repeat it for a round of several clicks | |
+| `--sitemap <url>` | test the pages in this sitemap, worst first | |
+| `--max-pages <n>` | how many pages of the sitemap to test | `20` |
+| `--no-code` | skip the code profile, which needs two more loads | |
+| `--out <folder>` | where to write `report.json` and `report.html` | `pulsewharf-report` |
+
+A storage state file holds a login. Do not commit it.
+
+## Budget
+
+Highest allowed values, except `seo`, which is the lowest allowed score:
+
+```json
+{ "LCP": 2500, "INP": 200, "CLS": 0.1, "jsKb": 300, "totalKb": 1500, "requests": 60, "errors": 0, "accessibility": 0, "seo": 90 }
+```
+
+Times are in ms and sizes in kB as sent. A value that was not measured counts as broken, so `INP` needs `--click`.
+
+## Exit codes
+
+| Code | Meaning |
+|---|---|
+| `0` | fine |
+| `1` | a metric got worse, a budget is broken, or a page of a scan failed |
+| `2` | the test could not run |
+
+## Memory
+
+```sh
+npx pulsewharf https://example.com --memory '#open' --memory '#close'
+```
+
+This repeats the two clicks and counts what is left after garbage collection.

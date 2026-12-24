@@ -1,0 +1,38 @@
+---
+title: pulsewharf
+description: Finds why a web page is slow and how to fix it. Web vitals, SEO, accessibility, network and errors in one dev widget and command line, for any framework or none.
+template: splash
+hero:
+  tagline: Finds why your page is slow, and tells you how to fix it. One dev widget and one command line, for any framework or none.
+  image:
+    file: ../../assets/logo.svg
+  actions:
+    - text: Get started
+      link: /pulsewharf/start/quick-start/
+      icon: right-arrow
+    - text: View on GitHub
+      link: https://github.com/AliBakhshandeh/pulsewharf
+      icon: external
+      variant: minimal
+---
+
+import { Card, CardGrid } from "@astrojs/starlight/components";
+
+```sh
+npx pulsewharf https://example.com
+```
+
+<CardGrid stagger>
+  <Card title="Causes, not only scores" icon="magnifier">
+    "The LCP image is lazy-loaded", with the element, the time it cost and the line to change.
+  </Card>
+  <Card title="From problem to fix" icon="approve-check">
+    Copy a complete prompt for your AI assistant, reload, and see whether the change worked.
+  </Card>
+  <Card title="Any framework, or none" icon="puzzle">
+    React, Next.js, Vue, Nuxt, Svelte, SvelteKit, Angular, Solid, Preact, Lit, Astro, or one script tag.
+  </Card>
+  <Card title="Budgets in CI" icon="rocket">
+    Fail the build when a page gets slower, larger or less accessible.
+  </Card>
+</CardGrid>

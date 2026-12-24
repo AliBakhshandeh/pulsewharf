@@ -1,0 +1,25 @@
+---
+title: Package
+description: What each import of pulsewharf gives you.
+sidebar:
+  order: 3
+---
+
+| Import | Gives |
+|---|---|
+| `pulsewharf` | `mount()`: adds the widget once. Does nothing on a server, and waits when `<body>` is not there yet |
+| `pulsewharf/react` | `<Pulsewharf />`: a client component that calls `mount()` after the app is interactive |
+| `pulsewharf/react-hook` | no exports: records re-renders and early errors. Import it before `react-dom` |
+| `dist/pulsewharf.min.js` | the same widget for a script tag. With the `data-auto` attribute it starts by itself |
+
+The package is ESM and has types. React 18 or newer is an optional peer dependency, only for `pulsewharf/react`.
+
+## Remove the widget
+
+```js
+document.querySelector('pulse-wharf')?.remove()
+```
+
+## Dependencies
+
+The widget has none at run time. `playwright-core` and `@jridgewell/trace-mapping` are for the command line, and never reach your page.
