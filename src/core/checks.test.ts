@@ -89,6 +89,12 @@ test('redact also removes the query of an address without a host, and leaves pro
   for (const same of ['yes and/or?no', 'What /is this?', '<img src="/a?…">']) assert.equal(text(same), same)
 })
 
+test('redact removes the whole query, also after a bracket and when the path holds an apostrophe', () => {
+  const out = redact([{ file: 'https://x.test/a.js?f[]=SECRET' }, { invoker: 'https://x.test/a.js?f(1)=SECRET' }, { invoker: 'IMG[src=/a?f[]=SECRET].onload' }, { message: "https://x.test/it's?t=SECRET failed" }, { message: "GET /it's?t=SECRET failed" }])
+  assert.doesNotMatch(JSON.stringify(out), /SECRET/)
+  assert.equal(out[2].invoker, 'IMG[src=/a?…1].onload')
+})
+
 test('an error keeps its id when other addresses were seen before it, and two errors never share one', () => {
   const e = { kind: 'error' as const, message: 'Loading failed (https://x.test/5.js?v=9)', count: 1, time: 1 }
   const id = (...urls: string[]) => errorId(redact({ files: urls.map((url) => ({ url })), e }).e)
