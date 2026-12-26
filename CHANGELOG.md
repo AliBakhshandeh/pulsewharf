@@ -4,6 +4,8 @@ All notable changes to this project. The format follows [Keep a Changelog](https
 
 ## Unreleased
 
+## 1.2.1 - 2026-12-26
+
 ### Fixed
 
 - **Security:** part of an address's query, which can hold a token, stayed in a report when a `]` or `)` came before it in the address of a script, or when the path of an address in a message held an apostrophe.
