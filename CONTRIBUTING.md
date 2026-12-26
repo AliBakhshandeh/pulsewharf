@@ -56,6 +56,8 @@ node test/frameworks/run.ts vue nuxt       # only these
 
 The browser tests need `npx playwright install chromium firefox webkit`, and Chrome for the command line. `BROWSERS=chromium` limits them to one browser. CI runs everything.
 
+`src/core/fuzz.test.ts` gives random input to the code that reads what a page, a server or a file says, and runs with the unit tests. A failure prints the smallest input that breaks the rule: fix the cause, and add that input as a normal test. To search longer: `FUZZ_RUNS=100000 node --test src/core/fuzz.test.ts`.
+
 `npm run test:coverage` fails under 65% of lines. Code that only runs in a browser is covered by the browser tests and not counted.
 
 `npm run size` fails when the widget grows past the budget in `scripts/bundle-size.ts`. If the growth is worth it, raise the budget in the same pull request and say why.
